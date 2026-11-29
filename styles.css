@@ -209,3 +209,45 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Readability pass: larger labels, helper text and touch controls on mobile. */
+.field>span{font-size:12px}
+.field small{font-size:11px}
+.helper,.suggestion,.warnings,.flour-card p,.flour-card a{font-size:12px}
+.tab{font-size:13px}
+.segmented button{font-size:12px}
+.blend-row .field>span{font-size:11px}
+.blend-row .field input,.blend-row .field select{font-size:15px;min-height:46px}
+.ingredient-row{font-size:13px}
+.ingredient-row small{font-size:11px}
+.ingredient-row strong{font-size:15px}
+.metric span{font-size:11px}
+.recipe-section h3{font-size:11px}
+.balance{font-size:11px}
+.button-primary,.button-secondary{font-size:12px}
+.flour-card h3{font-size:18px}
+.flour-tags span{font-size:11px}
+.timeline-copy strong{font-size:14px}
+.timeline-copy p{font-size:12px}
+@media(max-width:600px){
+ .field>span{font-size:12px}
+ .field small{font-size:11px}
+ .field input,.field select{font-size:17px;min-height:48px}
+ .field-grid.three .field input{font-size:16px}
+ .tab{font-size:12px;min-height:48px}
+ .blend-row{grid-template-columns:minmax(0,1fr) 92px}
+ .blend-row .field>span{font-size:11px}
+ .blend-row .field input,.blend-row .field select{font-size:14px;min-height:45px}
+ .section-heading h2,.result-head h2{font-size:21px}
+ .ingredient-row{font-size:12px}
+ .ingredient-row strong{font-size:14px}
+ .ingredient-row small{font-size:11px}
+ .metric span{font-size:10px}
+ .metric strong{font-size:23px}
+ .balance{font-size:10px}
+ .button-primary,.button-secondary{font-size:11px}
+ .flour-card h3{font-size:17px}
+ .flour-card p,.flour-card a{font-size:12px}
+ .flour-tags span{font-size:10px}
+ .helper,.suggestion,.warnings{font-size:11px}
+}
