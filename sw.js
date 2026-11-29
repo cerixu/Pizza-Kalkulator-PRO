@@ -1,5 +1,5 @@
 const VERSION = "pizza-pro-v1";
-const CORE = ["./","./index.html","./styles.css","./app.js","./flours.js","./manifest.webmanifest","./icon.svg"];
+const CORE = ["./","./index.html","./styles.css","./app.js","./flours.js","./engine.js","./manifest.webmanifest","./icon.svg"];
 const ASSETS = new Set([".js",".css",".svg",".webmanifest"]);
 self.addEventListener("install",event=>{event.waitUntil((async()=>{const cache=await caches.open(VERSION);await cache.addAll(CORE);await self.skipWaiting();})());});
 self.addEventListener("activate",event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("pizza-pro-")&&k!==VERSION).map(k=>caches.delete(k)));await self.clients.claim();})());});
