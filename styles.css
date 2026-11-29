@@ -272,3 +272,7 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .refresh-button:active{background:var(--surface-alt)}
 .refresh-button:disabled{opacity:.65;cursor:wait}
 @media(max-width:600px){.refresh-button{width:39px;height:39px;min-height:39px;padding:0;border-radius:50%;font-size:19px}.refresh-button span{display:none}.top-actions{gap:7px}}
+
+.preset-tag{display:inline-block;margin-left:6px;padding:3px 6px;border:1px solid rgba(217,71,46,.35);border-radius:5px;color:var(--tomato-dark);font:800 9px/1 ui-sans-serif,system-ui;letter-spacing:.08em;vertical-align:middle}
+.profile-card>div:last-child{display:flex;gap:6px;flex-wrap:wrap}
+.profile-card button{min-width:58px}
