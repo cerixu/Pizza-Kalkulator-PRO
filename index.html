@@ -56,9 +56,9 @@
                 <label class="field"><span>Styl pizzy</span><select id="style"></select></label>
                 <label class="field"><span>Sposób liczenia</span><select id="calcModeInput"><option value="balls">Liczba kulek</option><option value="flour">Mam mąkę</option></select></label>
               </div>
-              <div id="ballsFields" class="field-grid">
-                <label class="field"><span>Liczba kulek</span><input id="balls" type="number" min="1" max="500" step="1" inputmode="numeric" value="4"></label>
-                <label class="field"><span>Masa kulki <small>g</small></span><input id="ballWeight" type="text" inputmode="decimal" value="250"></label>
+              <div class="field-grid">
+                <label id="ballsCountField" class="field"><span>Liczba kulek</span><input id="balls" type="number" min="1" max="500" step="1" inputmode="numeric" value="4"></label>
+                <label class="field"><span>Masa kulki <small>g · cel podziału</small></span><input id="ballWeight" type="text" inputmode="decimal" value="250"></label>
               </div>
               <div id="flourFields" class="field-grid" hidden>
                 <label class="field full"><span>Całkowita mąka <small>g · razem z mąką z zakwasu</small></span><input id="flourAmount" type="text" inputmode="decimal" value="1000"></label>
