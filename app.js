@@ -1,4 +1,5 @@
 import { FLOURS, STYLES } from "./flours.js";
+import { calculateDough, freshYeastPercent } from "./engine.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -33,10 +34,7 @@ function equivalentHours(){
     ? Math.max(0,state.roomHours)*thermal(state.roomTemp)+Math.max(0,state.fridgeHours)*thermal(state.fridgeTemp)
     : Math.max(0,state.hours)*thermal(state.temp);
 }
-function yeastSuggestion(){
-  const h=equivalentHours();if(h<=0)return null;
-  return Math.max(.02,Math.min(3,6/h))*yeastFactor[state.yeastType];
-}
+function yeastSuggestion(){return freshYeastPercent(equivalentHours(),state.yeastType);}
 function targetW(){
   const progress=Math.max(0,Math.min(1,(equivalentHours()-8)/40));
   return ({neapolitan:260+progress*45,classic:240+progress*55,romana:240+progress*55,teglia:305+progress*25})[state.style]||275;
@@ -82,24 +80,11 @@ function syncAuto(){
   });
   updateControls();
 }
-function compute(){
-  const h=Math.max(0,num(state.hydration)),saltPct=Math.max(0,num(state.salt)),oilPct=Math.max(0,num(state.oil));
-  const y=state.leaven==="starter"?0:Math.max(0,num(state.yeast));
-  const totalTarget=state.mode==="balls"?Math.max(0,num(state.balls))*Math.max(0,num(state.ballWeight)):0;
-  const pctSum=100+h+saltPct+oilPct+y;
-  const flour=state.mode==="flour"?Math.max(0,num(state.flour)):pctSum>0?totalTarget/(pctSum/100):0;
-  const water=flour*h/100,salt=flour*saltPct/100,oil=flour*oilPct/100,yeast=flour*y/100;
-  const starterSeed=state.leaven==="starter"?flour*Math.max(0,num(state.starterPct))/100:0;
-  const starterFlour=starterSeed,starterWater=starterSeed*2,starterTotal=starterSeed*4;
-  const starterMotherFlour=starterSeed/2,starterMotherWater=starterSeed/2;
-  const starterFlourContribution=starterSeed*1.5,starterWaterContribution=starterSeed*2.5;
-  const doughFlour=flour-starterFlourContribution,doughWater=water-starterWaterContribution;
-  const total=flour+water+salt+oil+yeast;
-  const balanceValid=doughFlour>=-1e-8&&doughWater>=-1e-8&&Math.abs(doughFlour+starterFlourContribution-flour)<1e-7&&Math.abs(doughWater+starterWaterContribution-water)<1e-7;
-  const ballCount=state.mode==="flour"&&num(state.ballWeight)>0?Math.floor(total/num(state.ballWeight)):Math.max(0,Math.floor(num(state.balls)));
-  const remainder=state.mode==="flour"&&num(state.ballWeight)>0?Math.max(0,total-ballCount*num(state.ballWeight)):0;
-  return {flour,water,salt,oil,yeast,total,pctSum,starterSeed,starterFlour,starterWater,starterTotal,starterMotherFlour,starterMotherWater,starterFlourContribution,starterWaterContribution,doughFlour,doughWater,balanceValid,ballCount,remainder};
-}
+function compute(){return calculateDough({
+  mode:state.mode,balls:state.balls,ballWeight:state.ballWeight,flour:state.flour,
+  hydration:state.hydration,salt:state.salt,oil:state.oil,yeast:state.yeast,
+  leaven:state.leaven,starterPct:state.starterPct
+});}
 function updateControls(){
   $("style").value=state.style;$("calcModeInput").value=state.mode;$("mode").value=state.calcMode;$("leaven").value=state.leaven;
   $("balls").value=state.balls;$("ballWeight").value=String(state.ballWeight).replace(".",",");$("flourAmount").value=String(state.flour).replace(".",",");
