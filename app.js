@@ -133,6 +133,50 @@ function paintBlend(){
   $("blendHint").textContent=state.blendMode==="auto"?"Automat dobiera mieszankę do stylu i obciążenia fermentacją. W mieszanki jest estymacją średnią ważoną, nie pomiarem laboratoryjnym.":"Udziały własnej mieszanki są normalizowane do 100%. Zmiana dowolnego udziału natychmiast aktualizuje gramatury.";
 }
 function ingredientRow(name,amount,detail="",precision=null){return '<div class="ingredient-row"><span>'+escapeHTML(name)+(detail?'<small>'+escapeHTML(detail)+'</small>':"")+'</span><strong>'+grams(amount,precision)+'</strong></div>';}
+function techniqueGuide(profile,sourdough){
+  const style=STYLES[state.style]||STYLES.neapolitan;
+  const flourNames=profile.blend.map(row=>FLOURS[row.type].label+" "+fmt(row.pct,1)+"%").join(" + ");
+  const strength=profile.wMin===null?"siła mieszanki nie jest w pełni potwierdzona":"orientacyjne W "+Math.round(profile.wMin)+"–"+Math.round(profile.wMax);
+  const hydrationNote=state.hydration>profile.hMax
+    ?"Hydracja jest powyżej orientacyjnej chłonności mieszanki. Zostaw 5–8% wody i dolewaj tylko, jeśli ciasto ją wchłania."
+    :state.hydration<profile.hMin
+      ?"Hydracja jest poniżej typowego zakresu. Ciasto będzie zwarte; nie dolewaj wody na siłę."
+      :"Hydracja mieści się w orientacyjnym zakresie. Odłóż około 5% wody i dolej ją, gdy gluten będzie już rozwinięty.";
+  const method={
+    neapolitan:"Bez oliwy. Podziel, zaokrąglij bez rozrywania powierzchni i zostaw do końcowego rozluźnienia. Formuj od środka na zewnątrz, nie dociskając rantu.",
+    classic:"Po wyrobieniu daj ciastu odpocząć, podziel i zaokrąglij. Przed rozciąganiem pozwól kulkom się rozluźnić, żeby gluten przestał się kurczyć.",
+    romana:"Oliwę dodaj pod koniec mieszania. Po fermentacji porcjuj i rozciągaj cienko; nie buduj wysokiego rantu.",
+    teglia:"Wodę dodawaj etapami, a oliwę na końcu. Po fermentacji przełóż delikatnie do natłuszczonej blachy i rozciągaj etapami z przerwami."
+  }[state.style];
+  const fermentation=state.fermentationMode==="split"
+    ?"Fermentacja dwustopniowa: "+fmt(state.roomHours,1)+" h w "+fmt(state.roomTemp,1)+"°C, następnie "+fmt(state.fridgeHours,1)+" h w "+fmt(state.fridgeTemp,1)+"°C. Czas jest wskazówką — oceniaj objętość, pęcherzyki i sprężystość."
+    :"Fermentacja jednofazowa: "+fmt(state.hours,1)+" h przy "+fmt(state.temp,1)+"°C. Kontroluj wzrost objętości i strukturę, nie sam zegar.";
+  const leaven=sourdough
+    ?"Zakwas: dokarm 1:1:2 (zakwas macierzysty : mąka : woda). Użyj, gdy wyraźnie zwiększy objętość, jest napowietrzony i ma wypukły lub właśnie wyrównujący się wierzch. Nie używaj zakwasu, który opadł i pachnie ostro rozpuszczalnikiem."
+    :"Drożdże: rozprowadź równomiernie w wodzie, nie syp bezpośrednio na sól. Przy długiej fermentacji trzymaj się dawki i temperatury — nie dosypuj drożdży tylko dlatego, że ciasto wolno rusza w pierwszej godzinie.";
+  const why={
+    neapolitan:"Brak oliwy i umiarkowana hydracja wspierają lekką strukturę. Rant pozostawiasz napowietrzony podczas formowania.",
+    classic:"Umiarkowana hydracja ułatwia formowanie, a odpoczynek ogranicza sprężynowanie ciasta.",
+    romana:"Umiarkowana hydracja i oliwa wspierają cienki, chrupiący spód.",
+    teglia:"Wyższa hydracja daje lżejszy, bardziej otwarty miękisz; mocna mąka i etapowe dolewanie wody pomagają utrzymać gluten."
+  }[state.style];
+  return "<section class='technique-guide'><div class='technique-title'><span>INSTRUKCJA PRODUKCYJNA</span><strong>Jak zrobić to ciasto</strong></div>"
+    +"<p class='technique-meta'>"+escapeHTML(style.label)+" · "+escapeHTML(flourNames)+" · "+escapeHTML(strength)+"</p>"
+    +"<ol class='technique-steps'><li><strong>Przygotuj składniki.</strong> Odważ wszystko z receptury. Celuj zwykle w temperaturę ciasta około 23–25°C po mieszaniu. "+escapeHTML(leaven)+"</li>"
+    +"<li><strong>Wyrabianie.</strong> Połącz mąkę z większością wody. Dodaj sól, potem stopniowo resztę wody. Wyrabiaj do gładkiej, elastycznej struktury; przerwij, jeśli ciasto zaczyna się grzać i mazać. "+escapeHTML(hydrationNote)+"</li>"
+    +"<li><strong>Odpoczynek i fermentacja.</strong> Przykryj szczelnie, żeby powierzchnia nie obsychała. "+escapeHTML(fermentation)+"</li>"
+    +"<li><strong>Podział i formowanie.</strong> Podziel według gramatury z kalkulatora, uformuj napięte, ale nie porwane kulki. "+escapeHTML(method)+"</li>"
+    +"<li><strong>Wypiek.</strong> Dobrze rozgrzej piec i powierzchnię wypiekową. Wypiekaj do właściwego koloru spodu i rantu; nie oceniaj gotowości wyłącznie po czasie.</li></ol>"
+    +"<p class='technique-why'><strong>Dlaczego tak?</strong> "+escapeHTML(why)+" Siła mąki: "+escapeHTML(strength)+". W nie przewiduje samodzielnie czasu fermentacji.</p>"
+    +"<details class='troubleshoot'><summary>Co zrobić, gdy coś pójdzie nie tak?</summary><div class='trouble-list'>"
+    +"<p><strong>Ciasto klei się i rozpływa:</strong> odstaw na 15–20 min, wykonaj delikatne składanie i schłodź. Przy następnej partii odłóż więcej wody; nie dosypuj od razu dużej ilości mąki.</p>"
+    +"<p><strong>Ciasto jest twarde i rwie się:</strong> przykryj i daj mu 15–30 min odpoczynku. Sprawdź, czy hydracja nie jest zbyt niska.</p>"
+    +"<p><strong>Kulki nie rosną:</strong> sprawdź temperaturę ciasta, świeżość drożdży lub aktywność zakwasu. Daj mu więcej czasu w umiarkowanej temperaturze; nie dosypuj drożdży do gotowego ciasta.</p>"
+    +"<p><strong>Ciasto jest przefermentowane, płaskie i bez napięcia:</strong> schłodź je, obchodź się delikatnie i wypiecz możliwie szybko. Nie ratuj go dużą ilością mąki ani intensywnym ponownym wyrabianiem.</p>"
+    +"<p><strong>Kulka kurczy się przy rozciąganiu:</strong> przykryj i odczekaj 10–20 min — gluten potrzebuje odpoczynku.</p>"
+    +"<p><strong>Spód blady, góra gotowa:</strong> mocniej rozgrzej kamień/stal lub zwiększ udział ciepła od spodu. <strong>Spód się pali, góra blada:</strong> obniż temperaturę podłoża albo podnieś wypiek wyżej.</p>"
+    +"</div></details></section>";
+}
 function paint({preserveBlend=false}={}){
   const r=compute();lastResult=r;const sourdough=state.leaven==="starter",profile=blendProfile(),doughFlour=sourdough?r.doughFlour:r.flour;
   const metrics=[
@@ -143,7 +187,7 @@ function paint({preserveBlend=false}={}){
   let dough=flourRows+ingredientRow(sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water)+ingredientRow("Sól",r.salt)+ (r.oil>0?ingredientRow("Oliwa",r.oil):"")+(sourdough?"":ingredientRow("Drożdże "+yeastName[state.yeastType],r.yeast));
   let starter=sourdough?'<div class="recipe-section"><h3>ZAKWAS · DOKARMIENIE 1:1:2</h3>'+ingredientRow("Zakwas macierzysty · 100% hydracji",r.starterSeed,"",2)+ingredientRow("Mąka do zakwasu",r.starterFlour,"",2)+ingredientRow("Woda do zakwasu",r.starterWater,"",2)+ingredientRow("Aktywny zakwas · gotowy",r.starterTotal,"",2)+'</div>':"";
   const yieldInfo=state.mode==="flour"?'<div class="recipe-section"><h3>PODZIAŁ CIASTA</h3>'+ingredientRow("Pozostałość poza pełnymi kulkami",r.remainder)+'</div>':"";
-  $("recipeOutput").innerHTML=yieldInfo+'<div class="recipe-section"><h3>DO GŁÓWNEGO CIASTA</h3>'+dough+'</div>'+starter;
+  $("recipeOutput").innerHTML=yieldInfo+'<div class="recipe-section"><h3>DO GŁÓWNEGO CIASTA</h3>'+dough+'</div>'+starter+techniqueGuide(profile,sourdough);
   const valid=!sourdough||r.balanceValid;
   $("balanceOutput").className="balance"+(valid?"":" invalid");
   $("balanceOutput").textContent=sourdough
