@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="pl" data-theme="dark">
+<html lang="pl" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111113">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#f3f0e9">
+  <meta name="color-scheme" content="light dark">
   <meta name="description" content="Profesjonalny kalkulator ciasta na pizzę. Mąki, mieszanki, hydracja, zakwas 1:1:2 i plan fermentacji. Działa offline.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Pizza PRO">
   <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -21,8 +21,8 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="Pizza Kalkulator PRO — start">
-        <span class="brand-mark" aria-hidden="true">P</span>
-        <span><strong>PIZZA</strong><small>KALKULATOR PRO</small></span>
+        <span class="brand-mark" aria-hidden="true">P.</span>
+        <span><strong>PIZZA ENGINE</strong><small>PROFESSIONAL DOUGH SYSTEM</small></span>
       </a>
       <div class="top-actions">
         <span id="connection" class="status-pill"><i></i> Offline ready</span>
@@ -33,18 +33,18 @@
     <main id="main" tabindex="-1">
       <section class="hero">
         <div>
-          <p class="eyebrow">PRECISION DOUGH WORKSPACE</p>
-          <h1>Ciasto pod <em>pełną kontrolą.</em></h1>
-          <p class="hero-copy">Bilans piekarski, świadomy dobór mąki i fermentacja rozpisana co do grama.</p>
+          <p class="eyebrow">PIZZA ENGINEERING / STUDIO 01</p>
+          <h1>Nie zgaduj.<br><em>Policz ciasto.</em></h1>
+          <p class="hero-copy">Profesjonalny warsztat do projektowania ciasta: od profilu mąki po moment wypieku. Każdy gram ma swoje miejsce.</p>
         </div>
-        <div class="hero-stamp"><span>PRO</span><small>BAKER'S<br>PERCENTAGE</small></div>
+        <div class="hero-stamp"><span>100<span class="stamp-unit">%</span></span><small>BAKER'S<br>FORMULA</small></div>
       </section>
 
       <nav class="tabs" aria-label="Sekcje kalkulatora">
         <button class="tab active" data-tab="calculator" type="button">Kalkulator</button>
-        <button class="tab" data-tab="planner" type="button">Fermentacja</button>
-        <button class="tab" data-tab="flours" type="button">Biblioteka mąk</button>
-        <button class="tab" data-tab="profiles" type="button">Profile</button>
+        <button class="tab" data-tab="planner" type="button">Plan procesu</button>
+        <button class="tab" data-tab="flours" type="button">Mąki</button>
+        <button class="tab" data-tab="profiles" type="button">Receptury</button>
       </nav>
 
       <section id="calculator" class="tab-panel active" aria-labelledby="calc-title">
@@ -93,7 +93,7 @@
                 <label class="field"><span>Drożdże <small>% mąki</small></span><input id="yeast" type="text" inputmode="decimal" value="0.2"></label>
               </div>
               <div id="starterFields" class="field-grid" hidden>
-                <label class="field"><span>Zakwas macierzysty <small>% całkowitej mąki · max 35%</small></span><input id="starterPct" type="text" inputmode="decimal" value="0.65"></label>
+                <label class="field"><span>Zakwas macierzysty <small>% całkowitej mąki · max 1%</small></span><input id="starterPct" type="text" inputmode="decimal" value="0.65"></label>
                 <p class="helper full">Procent dotyczy masy zakwasu macierzystego o hydracji 100%. Dokarmienie: 1 część zakwasu + 1 część mąki + 2 części wody.</p>
               </div>
             </section>
@@ -119,7 +119,7 @@
 
           <aside class="results-column">
             <section class="result-panel">
-              <div class="result-head"><div><p class="eyebrow">LIVE CALCULATION</p><h2>Receptura na żywo</h2></div><span class="live-dot">LIVE</span></div>
+              <div class="result-head"><div><p class="eyebrow">LIVE BILANS / GRAMATURA</p><h2>Receptura produkcyjna</h2></div><span class="live-dot">LIVE</span></div>
               <div id="summaryMetrics" class="metrics"></div>
               <div id="recipeOutput" aria-live="polite"></div>
               <div id="balanceOutput"></div>
@@ -139,7 +139,7 @@
 
       <section id="planner" class="tab-panel" hidden>
         <div class="panel planner-panel">
-          <div class="section-heading"><div><p class="eyebrow">FERMENTATION TIMELINE</p><h2>Plan wypieku</h2><p class="helper">Ustaw godzinę pieczenia. Kalkulator cofnie proces i rozpisze etapy.</p></div></div>
+          <div class="section-heading"><div><p class="eyebrow">PROCES / OŚ CZASU</p><h2>Od dzieży do pieca</h2><p class="helper">Ustaw godzinę pieczenia. Kalkulator cofnie proces i rozpisze etapy.</p></div></div>
           <div class="field-grid">
             <label class="field"><span>Planowany wypiek</span><input id="bakeAt" type="datetime-local"></label>
             <label class="field"><span>Start fermentacji</span><input id="fermentStart" type="datetime-local" readonly></label>
@@ -150,7 +150,7 @@
 
       <section id="flours" class="tab-panel" hidden>
         <div class="panel">
-          <div class="section-heading"><div><p class="eyebrow">FLOUR INTELLIGENCE</p><h2>Biblioteka mąk</h2><p class="helper">Dane źródłowe przeniesione z Kuchnik 1.5.29. W nie jest wyprowadzane z samego białka.</p></div></div>
+          <div class="section-heading"><div><p class="eyebrow">FLOUR INTELLIGENCE</p><h2>Biblioteka mąk</h2><p class="helper">Dane techniczne biblioteki mąk. Parametr W pozostaje nieznany, jeśli nie ma potwierdzonej wartości.</p></div></div>
           <label class="search-field"><span>⌕</span><input id="flourSearch" type="search" placeholder="Szukaj mąki, producenta, typu…"></label>
           <div id="flourLibrary" class="flour-library"></div>
         </div>
@@ -158,12 +158,12 @@
 
       <section id="profiles" class="tab-panel" hidden>
         <div class="panel">
-          <div class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>Zapisane profile</h2><p class="helper">Profile są przechowywane lokalnie w IndexedDB i dostępne offline.</p></div></div>
+          <div class="section-heading"><div><p class="eyebrow">TWOJE RECEPTURY / PRESETS</p><h2>Zapisane receptury</h2><p class="helper">Profile są przechowywane lokalnie w IndexedDB i dostępne offline.</p></div></div>
           <div id="profilesList" class="profiles-list"></div>
         </div>
       </section>
     </main>
-    <footer><span>Pizza Kalkulator PRO</span><span id="appVersion">ENGINE 1.0.0</span><span>Offline-first · Baker's math</span></footer>
+    <footer><span>Pizza Kalkulator PRO</span><span id="appVersion">ENGINE 1.0.0</span><span>Built for pizzaioli · Precision by design</span></footer>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./app.js"></script>
