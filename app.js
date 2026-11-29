@@ -87,10 +87,10 @@ function compute(){return calculateDough({
   leaven:state.leaven,starterPct:state.starterPct
 });}
 function updateControls(){
-  $("style").value=state.style;$("calcModeInput").value=state.mode;$("mode").value=state.calcMode;$("leaven").value=state.leaven;
+  $("style").value=state.style;$("calcModeInput").value=state.mode;$("mode").value=state.calcMode;$("leaven").value=state.leaven==="starter"?"starter":state.yeastType;
   $("balls").value=state.balls;$("ballWeight").value=String(state.ballWeight).replace(".",",");$("flourAmount").value=String(state.flour).replace(".",",");
   ["hydration","salt","oil","yeast","starterPct","temp","hours","roomHours","roomTemp","fridgeHours","fridgeTemp","ballHours","ballTemp","starterMatureHours","autolyseHours","mixMinutes","restMinutes","foldCount","foldInterval"].forEach(key=>{if($(key)&&document.activeElement!==$(key))$(key).value=String(state[key]).replace(".",",");});
-  $("yeastType").value=state.yeastType;$("starterFlourType").value=state.starterFlourType||"grassi-manitoba";$("fermentationMode").value=state.fermentationMode;
+  if($("yeastType"))$("yeastType").value=state.yeastType;$("starterFlourType").value=state.starterFlourType||"grassi-manitoba";$("fermentationMode").value=state.fermentationMode;
   $("ballsCountField").hidden=state.mode!=="balls";$("flourFields").hidden=state.mode!=="flour";
   $("starterFields").hidden=state.leaven!=="starter";$("yeastFields").hidden=state.leaven==="starter";
   $("singleFermentation").hidden=state.fermentationMode!=="single";$("splitFermentation").hidden=state.fermentationMode!=="split";
@@ -384,14 +384,14 @@ function bindEvents(){
   $("style").addEventListener("change",e=>{state.style=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();});
   $("calcModeInput").addEventListener("change",e=>{state.mode=e.target.value;persistAndRender();});
   $("mode").addEventListener("change",e=>{state.calcMode=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();});
-  $("leaven").addEventListener("change",e=>{state.leaven=e.target.value;syncAuto();persistAndRender();});
+  $("leaven").addEventListener("change",e=>{const value=e.target.value;state.leaven=value==="starter"?"starter":"yeast";if(value!=="starter")state.yeastType=value;syncAuto();persistAndRender();});
   $("fermentationMode").addEventListener("change",e=>{state.fermentationMode=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();renderPlanner();});
   bindNumber("balls","balls",{min:1,max:500});bindNumber("ballWeight","ballWeight",{min:1,max:5000});bindNumber("flourAmount","flour",{min:1,max:1000000});
   bindNumber("hydration","hydration",{min:0,max:100,parameter:true});bindNumber("salt","salt",{min:0,max:20,parameter:true});bindNumber("oil","oil",{min:0,max:30,parameter:true});bindNumber("yeast","yeast",{min:0,max:10,parameter:true});bindNumber("starterPct","starterPct",{min:0,max:1});
   bindNumber("temp","temp",{min:-5,max:45});bindNumber("hours","hours",{min:0,max:240});bindNumber("roomHours","roomHours",{min:0,max:240});bindNumber("roomTemp","roomTemp",{min:-5,max:45});bindNumber("fridgeHours","fridgeHours",{min:0,max:500});bindNumber("fridgeTemp","fridgeTemp",{min:-5,max:15});bindNumber("ballHours","ballHours",{min:0,max:48});bindNumber("ballTemp","ballTemp",{min:-5,max:45});bindNumber("starterMatureHours","starterMatureHours",{min:1,max:36});bindNumber("autolyseHours","autolyseHours",{min:0,max:180});bindNumber("mixMinutes","mixMinutes",{min:5,max:180});bindNumber("restMinutes","restMinutes",{min:0,max:180});bindNumber("foldCount","foldCount",{min:0,max:8});bindNumber("foldInterval","foldInterval",{min:5,max:90});
   ["hydration","salt","oil","yeast"].forEach(key=>$(key).addEventListener("input",()=>{if(state.calcMode==="auto")state.calcMode="hybrid";if(state.calcMode==="hybrid")state.autoOverrides[key]=true;}));
   $("hydrationRange").addEventListener("input",e=>{setParameter("hydration",num(e.target.value));});
-  $("yeastType").addEventListener("change",e=>{state.yeastType=e.target.value;syncAuto();persistAndRender();});
+  
   $("starterFlourType").addEventListener("change",e=>{state.starterFlourType=e.target.value;persistAndRender();});
   $("addFlour").addEventListener("click",()=>{const used=new Set(normalizedBlend().map(r=>r.type));const next=Object.keys(FLOURS).find(k=>!used.has(k));if(next){state.blend=normalizedBlend().map(({type,pct})=>({type,parts:pct})).concat({type:next,parts:20});persistAndRender();}});
   $("saveProfile").addEventListener("click",saveProfile);$("copyRecipe").addEventListener("click",copyRecipe);$("exportRecipe").addEventListener("click",exportCSV);
