@@ -107,7 +107,23 @@ function paintBlend(){
     select.addEventListener("change",()=>{const next=normalizedBlend().map(({type,parts})=>({type,parts}));next[index].type=select.value;state.blend=next;state.blendMode="manual";persistAndRender();});
     const amount=document.createElement("input");amount.type="text";amount.inputMode="decimal";amount.value=fmt(row.pct,1);amount.setAttribute("aria-label","Udział procentowy");
     amount.disabled=state.blendMode==="auto";
-    amount.addEventListener("change",()=>{const next=normalizedBlend().map(({type,pct})=>({type,parts:pct}));next[index].parts=Math.max(.01,num(amount.value,row.pct));state.blend=next;state.blendMode="manual";persistAndRender();});
+    amount.addEventListener("input",()=>{
+      const entered=String(amount.value).trim(),value=num(entered,NaN);
+      if(!Number.isFinite(value)||value<0||value>100)return;
+      const next=state.blend.map(item=>({type:item.type,parts:num(item.parts)}));
+      next[index].parts=value;
+      const remaining=100-value,others=next.map((item,i)=>i).filter(i=>i!==index);
+      if(others.length===1)next[others[0]].parts=remaining;
+      else if(others.length>1){
+        const previousTotal=others.reduce((sum,i)=>sum+Math.max(0,next[i].parts),0);
+        others.forEach(i=>{next[i].parts=previousTotal>0?remaining*Math.max(0,next[i].parts)/previousTotal:remaining/others.length;});
+      }
+      state.blend=next;state.blendMode="manual";
+      const inputs=[...holder.querySelectorAll(".blend-row input")];
+      others.forEach(i=>{if(inputs[i])inputs[i].value=fmt(next[i].parts,1);});
+      paint({preserveBlend:true});schedulePersist();
+    });
+    amount.addEventListener("change",()=>{persistAndRender();});
     const selectLabel=document.createElement("label");selectLabel.className="field";selectLabel.innerHTML="<span>Mąka "+(index+1)+"</span>";selectLabel.append(select);
     const pctLabel=document.createElement("label");pctLabel.className="field";pctLabel.innerHTML="<span>Udział <small>%</small></span>";pctLabel.append(amount);
     wrapper.append(selectLabel,pctLabel);
@@ -116,7 +132,7 @@ function paintBlend(){
   $("blendHint").textContent=state.blendMode==="auto"?"Automat dobiera mieszankę do stylu i obciążenia fermentacją. W mieszanki jest estymacją średnią ważoną, nie pomiarem laboratoryjnym.":"Udziały własnej mieszanki są normalizowane do 100%. Zmiana dowolnego udziału natychmiast aktualizuje gramatury.";
 }
 function ingredientRow(name,amount,detail=""){return '<div class="ingredient-row"><span>'+escapeHTML(name)+(detail?'<small>'+escapeHTML(detail)+'</small>':"")+'</span><strong>'+grams(amount)+'</strong></div>';}
-function paint(){
+function paint({preserveBlend=false}={}){
   const r=compute();lastResult=r;const sourdough=state.leaven==="starter",profile=blendProfile(),doughFlour=sourdough?r.doughFlour:r.flour;
   const metrics=[
     ["Mąka łącznie",r.flour],["Woda łącznie",r.water],["Masa ciasta",r.total],["Kulki × "+fmt(state.ballWeight,0)+" g",r.ballCount]
@@ -140,7 +156,7 @@ function paint(){
   if(equivalentHours()>48)warnings.push("Długi proces: kontroluj temperaturę ciasta i siłę glutenu; sama wartość W nie przewidzi fermentacji.");
   $("warnings").innerHTML=warnings.length?warnings.map(x=>'<div class="warning">• '+escapeHTML(x)+'</div>').join(""):'<div class="warning">✓ Brak krytycznych odchyleń w podstawowych kontrolach.</div>';
   $("yeastSuggestion").textContent=sourdough?"Tryb zakwasu aktywny — drożdże są wyłączone. Dawkowanie zakwasu macierzystego liczone od całkowitej mąki.":"Orientacyjna dawka drożdży "+fmt(yeastSuggestion(),2)+"% ("+yeastName[state.yeastType]+"). Model jest punktem startowym, nie pomiarem aktywności.";
-  paintBlend();updateControls();
+  if(!preserveBlend)paintBlend();updateControls();
 }
 function persistAndRender(){syncAuto();schedulePersist();paint();}
 function setParameter(key,value){state[key]=value;if(state.calcMode==="auto")state.calcMode="hybrid";if(state.calcMode==="hybrid")state.autoOverrides[key]=true;persistAndRender();}
