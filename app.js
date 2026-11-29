@@ -213,8 +213,30 @@ function renderFlours(){
   const q=($("flourSearch").value||"").toLocaleLowerCase("pl");
   $("flourLibrary").innerHTML=Object.entries(FLOURS).filter(([key,f])=>(key+" "+f.label+" "+f.brand).toLocaleLowerCase("pl").includes(q)).map(([key,f])=>'<article class="flour-card"><h3>'+escapeHTML(f.label)+'</h3><div class="flour-tags"><span>'+(Number.isFinite(f.protein)?fmt(f.protein,1)+'% białka':'Białko —')+'</span><span>'+(f.wMin===null?"W —": "W "+f.wMin+"–"+f.wMax)+'</span><span>'+f.hMin+"–"+f.hMax+'% H₂O</span></div><p>'+escapeHTML(f.why)+'</p>'+(f.dataNote?'<p>'+escapeHTML(f.dataNote)+'</p>':"")+(f.url?'<a href="'+escapeHTML(f.url)+'" target="_blank" rel="noopener noreferrer">Źródło danych ↗</a>':"")+'</article>').join("")||'<p class="empty-state">Brak wyników.</p>';
 }
+
+const STARTER_PRESETS=[
+  {name:"Neapolitańska · 24 h",summary:"Bezpośrednia · 24 h · 20°C · Caputo Pizzeria",state:{style:"neapolitan",mode:"balls",balls:4,ballWeight:250,calcMode:"hybrid",blendMode:"manual",blend:[{type:"pizzeria-blue",parts:100}],hydration:63,salt:2.8,oil:0,leaven:"yeast",yeastType:"fresh",yeast:.12,fermentationMode:"single",temp:20,hours:24}},
+  {name:"Neapolitańska · 48 h na zimno",summary:"Wstępna 2 h + 46 h · 4°C · mocniejsza mieszanka",state:{style:"neapolitan",mode:"balls",balls:4,ballWeight:250,calcMode:"hybrid",blendMode:"manual",blend:[{type:"pizzeria-blue",parts:80},{type:"saccorosso",parts:20}],hydration:65,salt:2.8,oil:0,leaven:"yeast",yeastType:"fresh",yeast:.08,fermentationMode:"split",roomHours:2,roomTemp:20,fridgeHours:46,fridgeTemp:4}},
+  {name:"Pizza romana · tonda",summary:"Cienka i chrupiąca · 24 h · 2% oliwy",state:{style:"romana",mode:"balls",balls:4,ballWeight:250,calcMode:"hybrid",blendMode:"manual",blend:[{type:"classica",parts:70},{type:"saccorosso",parts:30}],hydration:64,salt:2.8,oil:2,leaven:"yeast",yeastType:"fresh",yeast:.12,fermentationMode:"single",temp:20,hours:24}},
+  {name:"Teglia · wysoka hydracja",summary:"Blacha · 72 h · 4°C · Caputo Aria",state:{style:"teglia",mode:"balls",balls:2,ballWeight:500,calcMode:"hybrid",blendMode:"manual",blend:[{type:"aria",parts:80},{type:"nuvola-super",parts:20}],hydration:78,salt:2.5,oil:3,leaven:"yeast",yeastType:"fresh",yeast:.06,fermentationMode:"split",roomHours:2,roomTemp:20,fridgeHours:70,fridgeTemp:4}},
+  {name:"Neapolitańska · aktywny zakwas 1:1:2",summary:"Zakwas 0,65% · 24 h · 20°C",state:{style:"neapolitan",mode:"balls",balls:4,ballWeight:250,calcMode:"hybrid",blendMode:"manual",blend:[{type:"pizzeria-blue",parts:80},{type:"saccorosso",parts:20}],hydration:63,salt:2.8,oil:0,leaven:"starter",starterPct:.65,yeastType:"fresh",yeast:.1,fermentationMode:"single",temp:20,hours:24}}
+];
+async function seedStarterPresets(){
+  try{
+    const seeded=await dbGet("settings","starterPresetsV1");
+    if(seeded?.value)return;
+    const existing=await dbAll("profiles");
+    const timestamp=Date.now();
+    for(let i=0;i<STARTER_PRESETS.length;i++){
+      const preset=STARTER_PRESETS[i];
+      await dbPut("profiles",{name:preset.name,summary:preset.summary,state:{...structuredClone(state),...preset.state},createdAt:timestamp-i,preset:true});
+    }
+    await dbPut("settings",{key:"starterPresetsV1",value:true});
+  }catch(error){console.warn("Nie udało się dodać gotowych receptur:",error);}
+}
+
 async function renderProfiles(){
-  try{const items=await dbAll("profiles");$("profilesList").innerHTML=items.length?items.sort((a,b)=>b.createdAt-a.createdAt).map(item=>'<div class="profile-card"><div><strong>'+escapeHTML(item.name)+'</strong><p>'+escapeHTML(item.summary)+'</p></div><div><button data-load="'+item.id+'">Wczytaj</button> <button data-delete="'+item.id+'">Usuń</button></div></div>').join(""):'<p class="empty-state">Nie masz jeszcze zapisanych profili.</p>';}
+  try{const items=await dbAll("profiles");$("profilesList").innerHTML=items.length?items.sort((a,b)=>b.createdAt-a.createdAt).map(item=>'<div class="profile-card"><div><strong>'+escapeHTML(item.name)+(item.preset?' <span class="preset-tag">START</span>':'')+'</strong><p>'+escapeHTML(item.summary)+'</p></div><div><button data-load="'+item.id+'">Wczytaj</button> <button data-delete="'+item.id+'">Usuń</button></div></div>').join(""):'<p class="empty-state">Nie masz jeszcze zapisanych profili.</p>';}
   catch(_){$("profilesList").innerHTML='<p class="empty-state">IndexedDB jest niedostępne w tej sesji.</p>';}
 }
 function makeSummary(){const r=compute();return STYLES[state.style].label+" · "+grams(r.flour)+" mąki · "+fmt(state.hydration,1)+"% hydracji · "+fmt(equivalentHours(),1)+" h eq. 20°C";}
@@ -327,7 +349,7 @@ function initialize(){
   restore().then(async()=>{
     try{const savedTheme=await dbGet("settings","theme");if(savedTheme?.value==="dark")document.documentElement.classList.add("dark");}
     catch(_){}
-    syncAuto();paint();renderPlanner();
+    await seedStarterPresets();syncAuto();paint();renderPlanner();renderProfiles();
   });
   renderFlours();
   if("serviceWorker"in navigator){
