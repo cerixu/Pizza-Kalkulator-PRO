@@ -424,12 +424,26 @@ function initialize(){
   const defaultBake=new Date(Date.now()+48*3600000);
   $("bakeAt").value=defaultBake.getFullYear()+"-"+String(defaultBake.getMonth()+1).padStart(2,"0")+"-"+String(defaultBake.getDate()).padStart(2,"0")+"T"+String(defaultBake.getHours()).padStart(2,"0")+":"+String(defaultBake.getMinutes()).padStart(2,"0");
   updateControls();
-  restore().then(async()=>{
-    try{const savedTheme=await dbGet("settings","theme");if(savedTheme?.value==="dark")document.documentElement.classList.add("dark");}
-    catch(_){}
-    await seedStarterPresets();syncAuto();paint();renderPlanner();renderProfiles();
-  });
+
+  // Render immediately: IndexedDB must never block the calculator UI.
+  // Saved settings are hydrated afterwards and trigger a second render.
+  try{syncAuto();paint();renderPlanner();}catch(error){console.error("Pierwsze renderowanie kalkulatora:",error);showToast("Błąd obliczeń — przywracam ustawienia domyślne");}
   renderFlours();
+
+  (async()=>{
+    try{
+      await restore();
+      try{const savedTheme=await dbGet("settings","theme");if(savedTheme?.value==="dark")document.documentElement.classList.add("dark");}
+      catch(_){}
+      await seedStarterPresets();
+      try{syncAuto();}catch(error){console.error("Synchronizacja ustawień:",error);}
+      paint();renderPlanner();renderProfiles();
+    }catch(error){
+      console.error("Odtwarzanie ustawień nie powiodło się:",error);
+      showToast("Nie udało się wczytać zapisanych ustawień — kalkulator działa na bieżących danych");
+      try{paint();renderPlanner();}catch(renderError){console.error("Renderowanie awaryjne:",renderError);}
+    }
+  })();
   if("serviceWorker"in navigator){
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloadAfterUpdate)window.location.reload();});
     window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{appRegistration=reg;}).catch(()=>{}));
