@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   mode:"balls",balls:4,ballWeight:250,flour:1000,style:"neapolitan",calcMode:"hybrid",autoOverrides:{},
   blendMode:"auto",blend:[{type:"pizzeria-blue",parts:100}],hydration:65,salt:2.8,oil:0,yeast:.2,yeastType:"fresh",
-  leaven:"yeast",starterPct:.65,fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22
+  leaven:"yeast",starterPct:.65,starterFlourType:"grassi-manitoba",fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22
 };
 const yeastFactor={fresh:1,dry:.4,instant:.33};
 const yeastName={fresh:"świeże",dry:"suche aktywne",instant:"instant"};
@@ -90,7 +90,7 @@ function updateControls(){
   $("style").value=state.style;$("calcModeInput").value=state.mode;$("mode").value=state.calcMode;$("leaven").value=state.leaven;
   $("balls").value=state.balls;$("ballWeight").value=String(state.ballWeight).replace(".",",");$("flourAmount").value=String(state.flour).replace(".",",");
   ["hydration","salt","oil","yeast","starterPct","temp","hours","roomHours","roomTemp","fridgeHours","fridgeTemp","ballHours","ballTemp"].forEach(key=>{if($(key)&&document.activeElement!==$(key))$(key).value=String(state[key]).replace(".",",");});
-  $("yeastType").value=state.yeastType;$("fermentationMode").value=state.fermentationMode;
+  $("yeastType").value=state.yeastType;$("starterFlourType").value=state.starterFlourType||"grassi-manitoba";$("fermentationMode").value=state.fermentationMode;
   $("ballsCountField").hidden=state.mode!=="balls";$("flourFields").hidden=state.mode!=="flour";
   $("starterFields").hidden=state.leaven!=="starter";$("yeastFields").hidden=state.leaven==="starter";
   $("singleFermentation").hidden=state.fermentationMode!=="single";$("splitFermentation").hidden=state.fermentationMode!=="split";
@@ -185,7 +185,7 @@ function paint({preserveBlend=false}={}){
   $("summaryMetrics").innerHTML=metrics.map(([label,value])=>'<div class="metric"><span>'+label+'</span><strong>'+fmt(value,Math.abs(value)>=100?0:1)+(label.startsWith("Kulki")?" <small>szt.</small>":" <small>g</small>")+'</strong></div>').join("");
   const flourRows=profile.blend.map(row=>ingredientRow(FLOURS[row.type].label,doughFlour*row.pct/100,fmt(row.pct,1)+"% mieszanki · "+(Number.isFinite(FLOURS[row.type].wMin)?"W "+FLOURS[row.type].wMin+"–"+FLOURS[row.type].wMax:"W nieopublikowane"))).join("");
   let dough=flourRows+ingredientRow(sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water)+ingredientRow("Sól",r.salt)+ (r.oil>0?ingredientRow("Oliwa",r.oil):"")+(sourdough?"":ingredientRow("Drożdże "+yeastName[state.yeastType],r.yeast));
-  let starter=sourdough?'<div class="recipe-section"><h3>ZAKWAS · DOKARMIENIE 1:1:2</h3>'+ingredientRow("Zakwas macierzysty · 100% hydracji",r.starterSeed,"",2)+ingredientRow("Mąka do zakwasu",r.starterFlour,"",2)+ingredientRow("Woda do zakwasu",r.starterWater,"",2)+ingredientRow("Aktywny zakwas · gotowy",r.starterTotal,"",2)+'</div>':"";
+  let starter=sourdough?'<div class="recipe-section"><h3>ZAKWAS · DOKARMIENIE 1:1:2</h3>'+ingredientRow("Zakwas macierzysty · 100% hydracji",r.starterSeed,"",2)+ingredientRow("Mąka do zakwasu · "+(FLOURS[state.starterFlourType]?.label||"Molino Grassi Manitoba"),r.starterFlour,"",2)+ingredientRow("Woda do zakwasu",r.starterWater,"",2)+ingredientRow("Aktywny zakwas · gotowy",r.starterTotal,"",2)+'</div>':"";
   const yieldInfo=state.mode==="flour"?'<div class="recipe-section"><h3>PODZIAŁ CIASTA</h3>'+ingredientRow("Pozostałość poza pełnymi kulkami",r.remainder)+'</div>':"";
   $("recipeOutput").innerHTML=yieldInfo+'<div class="recipe-section"><h3>DO GŁÓWNEGO CIASTA</h3>'+dough+'</div>'+starter+techniqueGuide(profile,sourdough);
   const valid=!sourdough||r.balanceValid;
@@ -276,7 +276,7 @@ function renderPlanner(){
   const warmAt=new Date(coldAt.getTime()-Math.max(0,state.roomHours)*3600000);
   events.push({at:warmAt,title:"Mieszanie i początek fermentacji w dzieży",desc:"Po wyrobieniu przykryj szczelnie; zaczyna się ciepły etap"});
   events.push({at:coldAt,title:"Koniec ciepłego etapu w dzieży",desc:fmt(state.roomHours,1)+" h · "+fmt(state.roomTemp,1)+"°C. Nadal cała masa, bez dzielenia"});
-  events.push({at:ballAt,title:"Cała dzieża do lodówki",desc:fmt(state.fridgeHours,1)+" h · "+fmt(state.fridgeTemp,1)+"°C. Chłodzenie i dojrzewanie masy"});
+  events.push({at:coldAt,title:"Cała dzieża do lodówki",desc:fmt(state.fridgeHours,1)+" h · "+fmt(state.fridgeTemp,1)+"°C. Chłodzenie i dojrzewanie masy"});
   events.push({at:ballAt,title:"Wyjęcie, podział i kulkowanie",desc:"Podziel na gramatury z receptury i uformuj kulki"});
   events.push({at:ballAt,title:"Rozrost kulek przed wypiekiem",desc:fmt(bh,1)+" h · "+fmt(num(state.ballTemp,22),1)+"°C"});
  }else{
@@ -333,6 +333,7 @@ function bindEvents(){
   ["hydration","salt","oil","yeast"].forEach(key=>$(key).addEventListener("input",()=>{if(state.calcMode==="auto")state.calcMode="hybrid";if(state.calcMode==="hybrid")state.autoOverrides[key]=true;}));
   $("hydrationRange").addEventListener("input",e=>{setParameter("hydration",num(e.target.value));});
   $("yeastType").addEventListener("change",e=>{state.yeastType=e.target.value;syncAuto();persistAndRender();});
+  $("starterFlourType").addEventListener("change",e=>{state.starterFlourType=e.target.value;persistAndRender();});
   $("addFlour").addEventListener("click",()=>{const used=new Set(normalizedBlend().map(r=>r.type));const next=Object.keys(FLOURS).find(k=>!used.has(k));if(next){state.blend=normalizedBlend().map(({type,pct})=>({type,parts:pct})).concat({type:next,parts:20});persistAndRender();}});
   $("saveProfile").addEventListener("click",saveProfile);$("copyRecipe").addEventListener("click",copyRecipe);$("exportRecipe").addEventListener("click",exportCSV);
   $("flourSearch").addEventListener("input",renderFlours);
