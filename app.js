@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   mode:"balls",balls:4,ballWeight:250,flour:1000,style:"neapolitan",calcMode:"hybrid",autoOverrides:{},
   blendMode:"auto",blend:[{type:"pizzeria-blue",parts:100}],hydration:65,salt:2.8,oil:0,yeast:.2,yeastType:"fresh",
-  leaven:"yeast",starterPct:.65,starterFlourType:"grassi-manitoba",fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22
+  leaven:"yeast",starterPct:.65,starterFlourType:"grassi-manitoba",fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22,starterMatureHours:6,autolyseHours:30,mixMinutes:20,restMinutes:15,foldCount:2,foldInterval:20
 };
 const yeastFactor={fresh:1,dry:.4,instant:.33};
 const yeastName={fresh:"świeże",dry:"suche aktywne",instant:"instant"};
@@ -89,7 +89,7 @@ function compute(){return calculateDough({
 function updateControls(){
   $("style").value=state.style;$("calcModeInput").value=state.mode;$("mode").value=state.calcMode;$("leaven").value=state.leaven;
   $("balls").value=state.balls;$("ballWeight").value=String(state.ballWeight).replace(".",",");$("flourAmount").value=String(state.flour).replace(".",",");
-  ["hydration","salt","oil","yeast","starterPct","temp","hours","roomHours","roomTemp","fridgeHours","fridgeTemp","ballHours","ballTemp"].forEach(key=>{if($(key)&&document.activeElement!==$(key))$(key).value=String(state[key]).replace(".",",");});
+  ["hydration","salt","oil","yeast","starterPct","temp","hours","roomHours","roomTemp","fridgeHours","fridgeTemp","ballHours","ballTemp","starterMatureHours","autolyseHours","mixMinutes","restMinutes","foldCount","foldInterval"].forEach(key=>{if($(key)&&document.activeElement!==$(key))$(key).value=String(state[key]).replace(".",",");});
   $("yeastType").value=state.yeastType;$("starterFlourType").value=state.starterFlourType||"grassi-manitoba";$("fermentationMode").value=state.fermentationMode;
   $("ballsCountField").hidden=state.mode!=="balls";$("flourFields").hidden=state.mode!=="flour";
   $("starterFields").hidden=state.leaven!=="starter";$("yeastFields").hidden=state.leaven==="starter";
@@ -269,24 +269,44 @@ function exportCSV(){
 function renderPlanner(){
  const bake=new Date($("bakeAt").value);
  if(Number.isNaN(bake.getTime())){$("timeline").innerHTML='<p class="empty-state">Wybierz datę i godzinę wypieku.</p>'; $("fermentStart").value="";return;}
- const events=[],date=d=>new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(d);
+ const r=compute(),sourdough=state.leaven==="starter",events=[];
+ const date=d=>new Intl.DateTimeFormat("pl-PL",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(d);
+ const add=(at,phase,title,desc,detail="")=>events.push({at,phase,title,desc,detail});
+ const minus=(d,h)=>new Date(d.getTime()-h*3600000),mins=(d,m)=>new Date(d.getTime()-m*60000);
+ const ballAt=state.fermentationMode==="split"?minus(bake,num(state.ballHours,3)):bake;
+ let bulkStart,fridgeAt;
  if(state.fermentationMode==="split"){
-  const bh=Math.max(0,num(state.ballHours,3)),ballAt=new Date(bake.getTime()-bh*3600000);
-  const coldAt=new Date(ballAt.getTime()-Math.max(0,state.fridgeHours)*3600000);
-  const warmAt=new Date(coldAt.getTime()-Math.max(0,state.roomHours)*3600000);
-  events.push({at:warmAt,title:"Mieszanie i początek fermentacji w dzieży",desc:"Po wyrobieniu przykryj szczelnie; zaczyna się ciepły etap"});
-  events.push({at:coldAt,title:"Koniec ciepłego etapu w dzieży",desc:fmt(state.roomHours,1)+" h · "+fmt(state.roomTemp,1)+"°C. Nadal cała masa, bez dzielenia"});
-  events.push({at:coldAt,title:"Cała dzieża do lodówki",desc:fmt(state.fridgeHours,1)+" h · "+fmt(state.fridgeTemp,1)+"°C. Chłodzenie i dojrzewanie masy"});
-  events.push({at:ballAt,title:"Wyjęcie, podział i kulkowanie",desc:"Podziel na gramatury z receptury i uformuj kulki"});
-  events.push({at:ballAt,title:"Rozrost kulek przed wypiekiem",desc:fmt(bh,1)+" h · "+fmt(num(state.ballTemp,22),1)+"°C"});
- }else{
-  const start=new Date(bake.getTime()-state.hours*3600000);
-  events.push({at:start,title:"Mieszanie i fermentacja",desc:fmt(state.hours,1)+" h · "+fmt(state.temp,1)+"°C"});
+   bulkStart=minus(minus(ballAt,num(state.fridgeHours,24)),num(state.roomHours,3));
+   fridgeAt=minus(ballAt,num(state.fridgeHours,24));
+ }else{bulkStart=minus(bake,num(state.hours,24));fridgeAt=null;}
+ const folds=Math.max(0,Math.floor(num(state.foldCount,2)));
+ const foldTimes=Array.from({length:folds},(_,i)=>mins(bulkStart,-(num(state.mixMinutes,20)+num(state.restMinutes,15)+(i+1)*num(state.foldInterval,20))));
+ const mixStart=mins(bulkStart,-(num(state.mixMinutes,20)+num(state.restMinutes,15)+folds*num(state.foldInterval,20)));
+ const autolyseStart=mins(mixStart,-num(state.autolyseHours,30));
+ const activeStarterAt=mins(mixStart,-num(state.mixMinutes,20));
+ const feedAt=sourdough?minus(activeStarterAt,num(state.starterMatureHours,6)):null;
+ if(sourdough){
+   add(feedAt,"01","Dokarm zakwas Molino Grassi","Odważ składniki zakwasu według bilansu poniżej. Proporcja 1:1:2: zakwas macierzysty, mąka, woda.", "Gotowy zakwas: "+grams(r.starterTotal,2)+" · użyj przy szczycie aktywności, nie tylko po upływie czasu.");
  }
- events.push({at:bake,title:"Wypiek",desc:"Docelowa godzina pieczenia"});
+ add(autolyseStart,"02","Odważenie i autoliza","Połącz mąkę przeznaczoną do ciasta z większością wody. Bez soli i bez zakwasu na tym etapie.","Mąka do ciasta: "+grams(sourdough?r.doughFlour:r.flour)+" · woda do autolizy: "+grams((sourdough?r.doughWater:r.water)*.9)+" (90% wody ciasta).");
+ if(num(state.autolyseHours,30)>0)add(mixStart,"03","Koniec autolizy · dodaj zaczyn","Dodaj aktywny zakwas albo drożdże. Zacznij wyrabianie; dolewaj stopniowo odłożoną wodę.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2)+" · woda odłożona: "+grams(r.doughWater*.1):"Drożdże: "+grams(r.yeast)+" · woda odłożona: "+grams(r.water*.1));
+ else add(mixStart,"03","Mieszanie właściwe","Połącz mąkę, wodę i zakwas lub drożdże. Rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
+ add(mins(mixStart,num(state.mixMinutes,20)),"04","Sól i zakończenie wyrabiania","Dodaj sól po wstępnym połączeniu ciasta; resztę wody wprowadź stopniowo. Oliwę, jeśli występuje, dodaj pod koniec.", "Sól: "+grams(r.salt)+(r.oil>0?" · oliwa: "+grams(r.oil):""));
+ if(folds)foldTimes.forEach((at,i)=>add(at,"05","Składanie "+(i+1),"Delikatnie złóż ciasto, napnij strukturę i ponownie przykryj.", "Nie wyciskaj gazu i nie rozrywaj siatki glutenowej."));
+ add(bulkStart,"06","Początek fermentacji masowej","Przykryj szczelnie całą dzieżę. Zostaw w temperaturze ustawionej w kalkulatorze.",state.fermentationMode==="split"?fmt(state.roomHours,1)+" h · "+fmt(state.roomTemp,1)+"°C":"Fermentacja jednofazowa · "+fmt(state.hours,1)+" h · "+fmt(state.temp,1)+"°C");
+ if(state.fermentationMode==="split"){
+   add(fridgeAt,"07","Przenieś całą dzieżę do lodówki","Nie dziel i nie kulkuj przed chłodzeniem. Szczelnie przykryj pojemnik.",fmt(state.fridgeHours,1)+" h · "+fmt(state.fridgeTemp,1)+"°C");
+   add(ballAt,"08","Wyjmij, podziel i zakulkuj","Podziel na masy z receptury. Uformuj kulki z napiętą, nieporwaną powierzchnią.","Liczba porcji: "+r.ballCount+" · masa docelowa: "+grams(state.ballWeight));
+   add(ballAt,"09","Końcowe rozrastanie kulek","Zostaw kulki przykryte, aż będą napowietrzone i rozluźnione.",fmt(state.ballHours,1)+" h · "+fmt(state.ballTemp,1)+"°C");
+ }
+ add(bake,"10","Wypiek","Nagrzej piec i powierzchnię wypiekową odpowiednio wcześniej. Formuj i wypiekaj.", "Planowana godzina: "+date(bake));
+ events.sort((a,b)=>a.at-b.at);
  const first=events[0].at;
  $("fermentStart").value=first.getFullYear()+"-"+String(first.getMonth()+1).padStart(2,"0")+"-"+String(first.getDate()).padStart(2,"0")+"T"+String(first.getHours()).padStart(2,"0")+":"+String(first.getMinutes()).padStart(2,"0");
- $("timeline").innerHTML=events.map(e=>'<div class="timeline-item"><div class="timeline-time">'+date(e.at)+'</div><div class="timeline-line"></div><div class="timeline-copy"><strong>'+e.title+'</strong><p>'+e.desc+'</p></div></div>').join("");
+ $("timeline").innerHTML=events.map((e,i)=>'<article class="pro-timeline-item"><div class="pro-time">'+date(e.at)+'</div><div class="pro-track"><span>'+String(i+1).padStart(2,"0")+'</span></div><div class="pro-event"><div class="pro-event-head"><strong>'+e.title+'</strong><small>'+e.phase+'</small></div><p>'+e.desc+'</p>'+(e.detail?'<p class="pro-detail">'+e.detail+'</p>':"")+'</div></article>').join("");
+ const feed=sourdough?'<div class="planner-dose"><strong>Zakwas do przygotowania</strong><span>Macierzysty: '+grams(r.starterSeed,2)+' · Mąka: '+grams(r.starterFlour,2)+' · Woda: '+grams(r.starterWater,2)+' · Gotowy: '+grams(r.starterTotal,2)+'</span></div>':"";
+ const doughWater=sourdough?r.doughWater:r.water;
+ $("plannerSummary").innerHTML='<div class="planner-summary-grid"><div><small>Start pracy</small><strong>'+date(first)+'</strong></div><div><small>Wypiek</small><strong>'+date(bake)+'</strong></div><div><small>Łączny czas procesu</small><strong>'+fmt((bake-first)/3600000,1)+' h</strong></div></div>'+feed+'<p class="planner-note">Ilości wody w autolizie i dolewce to podział wody przeznaczonej do ciasta; woda z zakwasu jest rozliczona osobno. Czasy są planem roboczym — o gotowości decyduje aktywność zakwasu i stan ciasta.</p>';
 }
 let appRegistration=null;
 let reloadAfterUpdate=false;
@@ -329,7 +349,7 @@ function bindEvents(){
   $("fermentationMode").addEventListener("change",e=>{state.fermentationMode=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();renderPlanner();});
   bindNumber("balls","balls",{min:1,max:500});bindNumber("ballWeight","ballWeight",{min:1,max:5000});bindNumber("flourAmount","flour",{min:1,max:1000000});
   bindNumber("hydration","hydration",{min:0,max:100,parameter:true});bindNumber("salt","salt",{min:0,max:20,parameter:true});bindNumber("oil","oil",{min:0,max:30,parameter:true});bindNumber("yeast","yeast",{min:0,max:10,parameter:true});bindNumber("starterPct","starterPct",{min:0,max:1});
-  bindNumber("temp","temp",{min:-5,max:45});bindNumber("hours","hours",{min:0,max:240});bindNumber("roomHours","roomHours",{min:0,max:240});bindNumber("roomTemp","roomTemp",{min:-5,max:45});bindNumber("fridgeHours","fridgeHours",{min:0,max:500});bindNumber("fridgeTemp","fridgeTemp",{min:-5,max:15});bindNumber("ballHours","ballHours",{min:0,max:48});bindNumber("ballTemp","ballTemp",{min:-5,max:45});
+  bindNumber("temp","temp",{min:-5,max:45});bindNumber("hours","hours",{min:0,max:240});bindNumber("roomHours","roomHours",{min:0,max:240});bindNumber("roomTemp","roomTemp",{min:-5,max:45});bindNumber("fridgeHours","fridgeHours",{min:0,max:500});bindNumber("fridgeTemp","fridgeTemp",{min:-5,max:15});bindNumber("ballHours","ballHours",{min:0,max:48});bindNumber("ballTemp","ballTemp",{min:-5,max:45});bindNumber("starterMatureHours","starterMatureHours",{min:1,max:36});bindNumber("autolyseHours","autolyseHours",{min:0,max:180});bindNumber("mixMinutes","mixMinutes",{min:5,max:180});bindNumber("restMinutes","restMinutes",{min:0,max:180});bindNumber("foldCount","foldCount",{min:0,max:8});bindNumber("foldInterval","foldInterval",{min:5,max:90});
   ["hydration","salt","oil","yeast"].forEach(key=>$(key).addEventListener("input",()=>{if(state.calcMode==="auto")state.calcMode="hybrid";if(state.calcMode==="hybrid")state.autoOverrides[key]=true;}));
   $("hydrationRange").addEventListener("input",e=>{setParameter("hydration",num(e.target.value));});
   $("yeastType").addEventListener("change",e=>{state.yeastType=e.target.value;syncAuto();persistAndRender();});
