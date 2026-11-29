@@ -261,6 +261,37 @@ function renderPlanner(){
   $("fermentStart").value=(events[0].at.getFullYear()+"-"+String(events[0].at.getMonth()+1).padStart(2,"0")+"-"+String(events[0].at.getDate()).padStart(2,"0")+"T"+String(events[0].at.getHours()).padStart(2,"0")+":"+String(events[0].at.getMinutes()).padStart(2,"0"));
   $("timeline").innerHTML=events.map(e=>'<div class="timeline-item"><div class="timeline-time">'+date(e.at)+'</div><div class="timeline-line"></div><div class="timeline-copy"><strong>'+e.title+'</strong><p>'+e.desc+'</p></div></div>').join("");
 }
+let appRegistration=null;
+let reloadAfterUpdate=false;
+async function refreshApplication(){
+  const button=$("refreshApp");
+  if(!("serviceWorker" in navigator)){showToast("Ta przeglądarka nie obsługuje aktualizacji PWA");return;}
+  if(!navigator.onLine){showToast("Połącz się z internetem, aby sprawdzić aktualizacje");return;}
+  button.disabled=true;
+  button.innerHTML="↻ <span>Sprawdzam…</span>";
+  try{
+    appRegistration=appRegistration||await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});
+    await appRegistration.update();
+    const worker=appRegistration.waiting||appRegistration.installing;
+    if(!worker){showToast("Pizza Engine PRO jest aktualna");return;}
+    const activate=()=>{
+      if(worker.state!=="installed")return;
+      reloadAfterUpdate=Boolean(navigator.serviceWorker.controller);
+      worker.postMessage({type:"SKIP_WAITING"});
+      if(!reloadAfterUpdate)showToast("Aktualizacja aktywowana");
+    };
+    if(worker.state==="installed")activate();
+    else worker.addEventListener("statechange",activate);
+  }catch(error){
+    console.warn("Aktualizacja aplikacji nie powiodła się:",error);
+    showToast("Nie udało się sprawdzić aktualizacji");
+  }finally{
+    if(!reloadAfterUpdate){
+      button.disabled=false;
+      button.innerHTML="↻ <span>Odśwież apkę</span>";
+    }
+  }
+}
 function bindEvents(){
   document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.tab)));
   document.querySelectorAll("[data-blend]").forEach(btn=>btn.addEventListener("click",()=>{state.blendMode=btn.dataset.blend;if(state.blendMode==="manual")state.blend=normalizedBlend().map(({type,pct})=>({type,parts:pct}));persistAndRender();}));
@@ -280,6 +311,7 @@ function bindEvents(){
   $("flourSearch").addEventListener("input",renderFlours);
   $("bakeAt").addEventListener("input",renderPlanner);
   $("profilesList").addEventListener("click",async e=>{const load=e.target.closest("[data-load]"),del=e.target.closest("[data-delete]");try{if(load){const item=(await dbAll("profiles")).find(p=>String(p.id)===load.dataset.load);if(item){Object.assign(state,item.state);syncAuto();persistAndRender();setTab("calculator");showToast("Profil wczytany");}}if(del){await dbDelete("profiles",Number(del.dataset.delete));renderProfiles();showToast("Profil usunięty");}}catch(_){showToast("Błąd pamięci profili");}});
+  $("refreshApp").addEventListener("click",refreshApplication);
   $("themeToggle").addEventListener("click",()=>{
     const dark=document.documentElement.classList.toggle("dark");
     dbPut("settings",{key:"theme",value:dark?"dark":"light"}).catch(()=>{});
@@ -298,7 +330,10 @@ function initialize(){
     syncAuto();paint();renderPlanner();
   });
   renderFlours();
-  if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}));
+  if("serviceWorker"in navigator){
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloadAfterUpdate)window.location.reload();});
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{appRegistration=reg;}).catch(()=>{}));
+  }
   $("appVersion").textContent="PIZZA ENGINE 1.1 · "+Object.keys(FLOURS).length+" MĄK";
   $("connection").innerHTML=navigator.onLine?"<i></i> Online":"<i></i> Offline ready";
 }
