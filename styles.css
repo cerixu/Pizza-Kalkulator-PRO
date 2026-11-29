@@ -276,3 +276,27 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .preset-tag{display:inline-block;margin-left:6px;padding:3px 6px;border:1px solid rgba(217,71,46,.35);border-radius:5px;color:var(--tomato-dark);font:800 9px/1 ui-sans-serif,system-ui;letter-spacing:.08em;vertical-align:middle}
 .profile-card>div:last-child{display:flex;gap:6px;flex-wrap:wrap}
 .profile-card button{min-width:58px}
+
+/* Professional production planner */
+.planner-settings{margin:22px 0;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface-alt)}
+.planner-settings h3{margin:4px 0;font-size:18px}
+.planner-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
+.planner-summary-grid>div,.planner-dose{padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.planner-summary-grid small{display:block;color:var(--muted);font-size:10px}
+.planner-summary-grid strong{display:block;margin-top:6px;font-size:13px}
+.planner-dose{display:grid;gap:5px;margin-bottom:12px;font-size:12px}
+.planner-dose strong{font-size:13px}
+.planner-note{color:var(--muted);font-size:11px;line-height:1.6}
+.pro-timeline-item{display:grid;grid-template-columns:130px 34px minmax(0,1fr);gap:12px;min-height:92px}
+.pro-time{padding-top:7px;color:var(--muted);font-size:11px;font-weight:750;font-variant-numeric:tabular-nums}
+.pro-track{position:relative;display:flex;justify-content:center}
+.pro-track:before{position:absolute;top:0;bottom:-1px;width:2px;background:var(--line-strong);content:""}
+.pro-track span{z-index:1;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--line-strong);border-radius:50%;background:var(--surface);font-size:10px;font-weight:850}
+.pro-event{padding:3px 0 20px}
+.pro-event-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pro-event-head strong{font-size:14px}
+.pro-event-head small{padding:3px 6px;border-radius:5px;background:var(--surface-alt);color:var(--muted);font-size:9px;font-weight:800}
+.pro-event p{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.55}
+.pro-event .pro-detail{color:var(--ink);font-weight:650}
+.dark .planner-settings,.dark .planner-summary-grid>div,.dark .planner-dose{background:#202822;border-color:var(--line)}
+@media(max-width:600px){.planner-summary-grid{grid-template-columns:1fr}.pro-timeline-item{grid-template-columns:84px 28px minmax(0,1fr);gap:8px}.pro-time{font-size:10px}.pro-event-head strong{font-size:12px}.pro-event p{font-size:11px}}
