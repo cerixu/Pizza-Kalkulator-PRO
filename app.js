@@ -90,7 +90,7 @@ function updateControls(){
   $("balls").value=state.balls;$("ballWeight").value=String(state.ballWeight).replace(".",",");$("flourAmount").value=String(state.flour).replace(".",",");
   ["hydration","salt","oil","yeast","starterPct","temp","hours","roomHours","roomTemp","fridgeHours","fridgeTemp"].forEach(key=>{if($(key)&&document.activeElement!==$(key))$(key).value=String(state[key]).replace(".",",");});
   $("yeastType").value=state.yeastType;$("fermentationMode").value=state.fermentationMode;
-  $("ballsFields").hidden=state.mode!=="balls";$("flourFields").hidden=state.mode!=="flour";
+  $("ballsCountField").hidden=state.mode!=="balls";$("flourFields").hidden=state.mode!=="flour";
   $("starterFields").hidden=state.leaven!=="starter";$("yeastFields").hidden=state.leaven==="starter";
   $("singleFermentation").hidden=state.fermentationMode!=="single";$("splitFermentation").hidden=state.fermentationMode!=="split";
   $("hydrationRange").value=Math.min(85,Math.max(50,num(state.hydration)));$("hydrationRangeValue").textContent=fmt(state.hydration,1)+"%";
@@ -119,13 +119,14 @@ function ingredientRow(name,amount,detail=""){return '<div class="ingredient-row
 function paint(){
   const r=compute();lastResult=r;const sourdough=state.leaven==="starter",profile=blendProfile(),doughFlour=sourdough?r.doughFlour:r.flour;
   const metrics=[
-    ["Mąka łącznie",r.flour],["Woda łącznie",r.water],["Masa ciasta",r.total],["Kulki",r.ballCount]
+    ["Mąka łącznie",r.flour],["Woda łącznie",r.water],["Masa ciasta",r.total],["Kulki × "+fmt(state.ballWeight,0)+" g",r.ballCount]
   ];
-  $("summaryMetrics").innerHTML=metrics.map(([label,value])=>'<div class="metric"><span>'+label+'</span><strong>'+fmt(value,Math.abs(value)>=100?0:1)+(label==="Kulki"?" <small>szt.</small>":" <small>g</small>")+'</strong></div>').join("");
+  $("summaryMetrics").innerHTML=metrics.map(([label,value])=>'<div class="metric"><span>'+label+'</span><strong>'+fmt(value,Math.abs(value)>=100?0:1)+(label.startsWith("Kulki")?" <small>szt.</small>":" <small>g</small>")+'</strong></div>').join("");
   const flourRows=profile.blend.map(row=>ingredientRow(FLOURS[row.type].label,doughFlour*row.pct/100,fmt(row.pct,1)+"% mieszanki · "+(Number.isFinite(FLOURS[row.type].wMin)?"W "+FLOURS[row.type].wMin+"–"+FLOURS[row.type].wMax:"W nieopublikowane"))).join("");
   let dough=flourRows+ingredientRow(sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water)+ingredientRow("Sól",r.salt)+ (r.oil>0?ingredientRow("Oliwa",r.oil):"")+(sourdough?"":ingredientRow("Drożdże "+yeastName[state.yeastType],r.yeast));
   let starter=sourdough?'<div class="recipe-section"><h3>ZAKWAS · DOKARMIENIE 1:1:2</h3>'+ingredientRow("Zakwas macierzysty · 100% hydracji",r.starterSeed)+ingredientRow("Mąka do zakwasu",r.starterFlour)+ingredientRow("Woda do zakwasu",r.starterWater)+ingredientRow("Aktywny zakwas · gotowy",r.starterTotal)+'</div>':"";
-  $("recipeOutput").innerHTML='<div class="recipe-section"><h3>DO GŁÓWNEGO CIASTA</h3>'+dough+'</div>'+starter;
+  const yieldInfo=state.mode==="flour"?'<div class="recipe-section"><h3>PODZIAŁ CIASTA</h3>'+ingredientRow("Pozostałość poza pełnymi kulkami",r.remainder)+'</div>':"";
+  $("recipeOutput").innerHTML=yieldInfo+'<div class="recipe-section"><h3>DO GŁÓWNEGO CIASTA</h3>'+dough+'</div>'+starter;
   const valid=!sourdough||r.balanceValid;
   $("balanceOutput").className="balance"+(valid?"":" invalid");
   $("balanceOutput").textContent=sourdough
