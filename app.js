@@ -218,7 +218,10 @@ function bindEvents(){
   $("flourSearch").addEventListener("input",renderFlours);
   $("bakeAt").addEventListener("input",renderPlanner);
   $("profilesList").addEventListener("click",async e=>{const load=e.target.closest("[data-load]"),del=e.target.closest("[data-delete]");try{if(load){const item=(await dbAll("profiles")).find(p=>String(p.id)===load.dataset.load);if(item){Object.assign(state,item.state);syncAuto();persistAndRender();setTab("calculator");showToast("Profil wczytany");}}if(del){await dbDelete("profiles",Number(del.dataset.delete));renderProfiles();showToast("Profil usunięty");}}catch(_){showToast("Błąd pamięci profili");}});
-  $("themeToggle").addEventListener("click",()=>{document.documentElement.classList.toggle("dark");});
+  $("themeToggle").addEventListener("click",()=>{
+    const dark=document.documentElement.classList.toggle("dark");
+    dbPut("settings",{key:"theme",value:dark?"dark":"light"}).catch(()=>{});
+  });
   window.addEventListener("online",()=>{$("connection").innerHTML="<i></i> Online";});window.addEventListener("offline",()=>{$("connection").innerHTML="<i></i> Offline ready";});
 }
 function initialize(){
@@ -226,9 +229,15 @@ function initialize(){
   bindEvents();
   const defaultBake=new Date(Date.now()+48*3600000);
   $("bakeAt").value=defaultBake.getFullYear()+"-"+String(defaultBake.getMonth()+1).padStart(2,"0")+"-"+String(defaultBake.getDate()).padStart(2,"0")+"T"+String(defaultBake.getHours()).padStart(2,"0")+":"+String(defaultBake.getMinutes()).padStart(2,"0");
-  updateControls();restore().then(()=>{syncAuto();paint();renderPlanner();});renderFlours();
+  updateControls();
+  restore().then(async()=>{
+    try{const savedTheme=await dbGet("settings","theme");if(savedTheme?.value==="dark")document.documentElement.classList.add("dark");}
+    catch(_){}
+    syncAuto();paint();renderPlanner();
+  });
+  renderFlours();
   if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}));
-  $("appVersion").textContent="ENGINE 1.0.0 · "+Object.keys(FLOURS).length+" MĄK";
+  $("appVersion").textContent="PIZZA ENGINE 1.1 · "+Object.keys(FLOURS).length+" MĄK";
   $("connection").innerHTML=navigator.onLine?"<i></i> Online":"<i></i> Offline ready";
 }
 initialize();
