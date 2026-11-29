@@ -102,17 +102,19 @@
             <section class="panel">
               <div class="section-heading"><div><p class="eyebrow">04 / PROCES</p><h2>Fermentacja</h2></div><span class="step-mark">04</span></div>
               <div class="field-grid">
-                <label class="field"><span>Schemat</span><select id="fermentationMode"><option value="single">Jeden etap</option><option value="split">Wstępna + zimna</option></select></label>
+                <label class="field"><span>Schemat</span><select id="fermentationMode"><option value="single">Jeden etap</option><option value="split">Ciepła dzieża → lodówka → kulki</option></select></label>
                 <label class="field"><span>Temperatura ciasta <small>°C</small></span><input id="temp" type="text" inputmode="decimal" value="20"></label>
               </div>
               <div id="singleFermentation" class="field-grid">
                 <label class="field"><span>Czas fermentacji <small>h</small></span><input id="hours" type="text" inputmode="decimal" value="24"></label>
               </div>
               <div id="splitFermentation" class="field-grid" hidden>
-                <label class="field"><span>Wstępna <small>h</small></span><input id="roomHours" type="text" inputmode="decimal" value="7"></label>
-                <label class="field"><span>Temperatura pokoju <small>°C</small></span><input id="roomTemp" type="text" inputmode="decimal" value="20"></label>
-                <label class="field"><span>Etap zimny <small>h</small></span><input id="fridgeHours" type="text" inputmode="decimal" value="48"></label>
-                <label class="field"><span>Lodówka <small>°C</small></span><input id="fridgeTemp" type="text" inputmode="decimal" value="4"></label>
+                <label class="field"><span>Fermentacja w dzieży <small>h · przed lodówką</small></span><input id="roomHours" type="text" inputmode="decimal" value="3"></label>
+                <label class="field"><span>Temperatura dzieży <small>°C</small></span><input id="roomTemp" type="text" inputmode="decimal" value="24"></label>
+                <label class="field"><span>Cała masa w lodówce <small>h</small></span><input id="fridgeHours" type="text" inputmode="decimal" value="24"></label>
+                <label class="field"><span>Temperatura lodówki <small>°C</small></span><input id="fridgeTemp" type="text" inputmode="decimal" value="4"></label>
+                <label class="field"><span>Rozrost kulek po dzieleniu <small>h</small></span><input id="ballHours" type="text" inputmode="decimal" value="3"></label>
+                <label class="field"><span>Temperatura kulek <small>°C</small></span><input id="ballTemp" type="text" inputmode="decimal" value="22"></label>
               </div>
               <div id="yeastSuggestion" class="suggestion"></div>
             </section>
