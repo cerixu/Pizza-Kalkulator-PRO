@@ -281,9 +281,9 @@ function renderPlanner(){
  }else{bulkStart=minus(bake,num(state.hours,24));fridgeAt=null;}
  const folds=Math.max(0,Math.floor(num(state.foldCount,2)));
  const mixStart=mins(bulkStart,-(num(state.mixMinutes,20)+num(state.restMinutes,15)+folds*num(state.foldInterval,20)));
- const foldTimes=Array.from({length:folds},(_,i)=>mins(mixStart,num(state.mixMinutes,20)+num(state.restMinutes,15)+(i+1)*num(state.foldInterval,20)));
+ const foldTimes=Array.from({length:folds},(_,i)=>new Date(mixStart.getTime()+(num(state.mixMinutes,20)+num(state.restMinutes,15)+(i+1)*num(state.foldInterval,20))*60000));
  const autolyseStart=mins(mixStart,-num(state.autolyseHours,30));
- const activeStarterAt=mins(mixStart,-num(state.mixMinutes,20));
+ const activeStarterAt=mixStart;
  const feedAt=sourdough?minus(activeStarterAt,num(state.starterMatureHours,6)):null;
  if(sourdough){
    add(feedAt,"starter","01","Kiedy zrobiłeś zakwas?","Odmierz zakwas macierzysty, mąkę i wodę. Wymieszaj i zostaw do aktywacji.", "Zakwas macierzysty: "+grams(r.starterSeed,2)+" · mąka: "+grams(r.starterFlour,2)+" · woda: "+grams(r.starterWater,2)+" · gotowy zakwas: "+grams(r.starterTotal,2)+". Użyj, gdy jest aktywny i napowietrzony.");
@@ -294,7 +294,7 @@ function renderPlanner(){
  add(mins(mixStart,-num(state.mixMinutes,20)*.45),"salt","04","Kiedy dodałeś sól i skończyłeś wyrabianie?","Dodaj sól po wstępnym połączeniu ciasta. Resztę wody dolewaj stopniowo, a oliwę dodaj pod koniec.", "Sól: "+grams(r.salt)+(r.oil>0?" · oliwa: "+grams(r.oil):""));
  add(mins(mixStart,-num(state.mixMinutes,20)*.7),"water","05","Kiedy dolałeś pozostałą wodę?","Dolewaj ją małymi porcjami i poczekaj, aż ciasto ją wchłonie.","Pozostała woda: "+grams((sourdough?r.doughWater:r.water)*.1));
  if(r.oil>0)add(mins(mixStart,-num(state.mixMinutes,20)*.85),"oil","06","Kiedy dodałeś oliwę?","Dodaj ją pod koniec mieszania i poczekaj, aż ciasto ją wchłonie.","Oliwa: "+grams(r.oil));
- add(mins(mixStart,num(state.mixMinutes,20)),"mix-done","07","Kiedy skończyłeś wyrabianie?","Ciasto powinno być jednolite i elastyczne. Nie przegrzewaj go.","Planowany czas: "+fmt(state.mixMinutes,0)+" min.");
+ add(mins(mixStart,-num(state.mixMinutes,20)),"mix-done","07","Kiedy skończyłeś wyrabianie?","Ciasto powinno być jednolite i elastyczne. Nie przegrzewaj go.","Planowany czas: "+fmt(state.mixMinutes,0)+" min.");
  if(folds)foldTimes.forEach((at,i)=>add(at,"fold-"+(i+1),"08","Kiedy zrobiłeś składanie "+(i+1)+"?","Delikatnie złóż ciasto, napnij strukturę i ponownie przykryj.", "Nie wyciskaj gazu i nie rozrywaj siatki glutenowej."));
  add(bulkStart,"bulk","09","Kiedy odstawiłeś ciasto do fermentacji?","Przykryj szczelnie całą dzieżę. Zostaw w temperaturze ustawionej w kalkulatorze.",state.fermentationMode==="split"?fmt(state.roomHours,1)+" h · "+fmt(state.roomTemp,1)+"°C":"Fermentacja jednofazowa · "+fmt(state.hours,1)+" h · "+fmt(state.temp,1)+"°C");
  if(state.fermentationMode==="split"){
