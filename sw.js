@@ -1,7 +1,7 @@
-const VERSION = "pizza-engine-v8";
+const VERSION = "pizza-engine-v9";
 const CORE = ["./","./index.html","./styles.css","./app.js","./flours.js","./engine.js","./manifest.webmanifest","./icon.svg","./apple-touch-icon.png"];
 const ASSETS = new Set([".js",".css",".svg",".webmanifest",".png"]);
-self.addEventListener("install",event=>{event.waitUntil((async()=>{const cache=await caches.open(VERSION);await cache.addAll(CORE);await self.skipWaiting();})());});
+self.addEventListener("install",event=>{event.waitUntil((async()=>{const cache=await caches.open(VERSION);await cache.addAll(CORE);})());});
 self.addEventListener("activate",event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("pizza-pro-")&&k!==VERSION).map(k=>caches.delete(k)));await self.clients.claim();})());});
 self.addEventListener("message",event=>{if(event.data?.type==="SKIP_WAITING")self.skipWaiting();if(event.data?.type==="GET_VERSION")event.ports?.[0]?.postMessage({version:VERSION});});
 self.addEventListener("fetch",event=>{
