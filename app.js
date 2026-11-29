@@ -280,7 +280,7 @@ function renderPlanner(){
    fridgeAt=minus(ballAt,num(state.fridgeHours,24));
  }else{bulkStart=minus(bake,num(state.hours,24));fridgeAt=null;}
  const folds=Math.max(0,Math.floor(num(state.foldCount,2)));
- const foldTimes=Array.from({length:folds},(_,i)=>mins(bulkStart,-(num(state.mixMinutes,20)+num(state.restMinutes,15)+(i+1)*num(state.foldInterval,20))));
+ const foldTimes=Array.from({length:folds},(_,i)=>mins(mixStart,-(num(state.mixMinutes,20)+num(state.restMinutes,15)+(i+1)*num(state.foldInterval,20))));
  const mixStart=mins(bulkStart,-(num(state.mixMinutes,20)+num(state.restMinutes,15)+folds*num(state.foldInterval,20)));
  const autolyseStart=mins(mixStart,-num(state.autolyseHours,30));
  const activeStarterAt=mins(mixStart,-num(state.mixMinutes,20));
@@ -288,7 +288,7 @@ function renderPlanner(){
  if(sourdough){
    add(feedAt,"01","Dokarm zakwas Molino Grassi","Odważ składniki zakwasu według bilansu poniżej. Proporcja 1:1:2: zakwas macierzysty, mąka, woda.", "Gotowy zakwas: "+grams(r.starterTotal,2)+" · użyj przy szczycie aktywności, nie tylko po upływie czasu.");
  }
- add(autolyseStart,"02","Odważenie i autoliza","Połącz mąkę przeznaczoną do ciasta z większością wody. Bez soli i bez zakwasu na tym etapie.","Mąka do ciasta: "+grams(sourdough?r.doughFlour:r.flour)+" · woda do autolizy: "+grams((sourdough?r.doughWater:r.water)*.9)+" (90% wody ciasta).");
+ add(autolyseStart,"02",num(state.autolyseHours,30)>0?"Odważenie i autoliza":"Odważenie składników","Połącz mąkę przeznaczoną do ciasta z większością wody. Bez soli i bez zakwasu na tym etapie.","Mąka do ciasta: "+grams(sourdough?r.doughFlour:r.flour)+" · woda na start: "+grams((sourdough?r.doughWater:r.water)*.9)+" (90% wody ciasta).");
  if(num(state.autolyseHours,30)>0)add(mixStart,"03","Koniec autolizy · dodaj zaczyn","Dodaj aktywny zakwas albo drożdże. Zacznij wyrabianie; dolewaj stopniowo odłożoną wodę.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2)+" · woda odłożona: "+grams(r.doughWater*.1):"Drożdże: "+grams(r.yeast)+" · woda odłożona: "+grams(r.water*.1));
  else add(mixStart,"03","Mieszanie właściwe","Połącz mąkę, wodę i zakwas lub drożdże. Rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
  add(mins(mixStart,num(state.mixMinutes,20)),"04","Sól i zakończenie wyrabiania","Dodaj sól po wstępnym połączeniu ciasta; resztę wody wprowadź stopniowo. Oliwę, jeśli występuje, dodaj pod koniec.", "Sól: "+grams(r.salt)+(r.oil>0?" · oliwa: "+grams(r.oil):""));
