@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111113">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Profesjonalny kalkulator ciasta na pizzę. Mąki, mieszanki, hydracja, zakwas 1:1:2 i plan fermentacji. Działa offline.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pizza PRO">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Pizza Kalkulator PRO</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Pizza Kalkulator PRO — start">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span><strong>PIZZA</strong><small>KALKULATOR PRO</small></span>
+      </a>
+      <div class="top-actions">
+        <span id="connection" class="status-pill"><i></i> Offline ready</span>
+        <button id="themeToggle" class="icon-button" type="button" aria-label="Zmień motyw" title="Zmień motyw">◐</button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">PRECISION DOUGH WORKSPACE</p>
+          <h1>Ciasto pod <em>pełną kontrolą.</em></h1>
+          <p class="hero-copy">Bilans piekarski, świadomy dobór mąki i fermentacja rozpisana co do grama.</p>
+        </div>
+        <div class="hero-stamp"><span>PRO</span><small>BAKER'S<br>PERCENTAGE</small></div>
+      </section>
+
+      <nav class="tabs" aria-label="Sekcje kalkulatora">
+        <button class="tab active" data-tab="calculator" type="button">Kalkulator</button>
+        <button class="tab" data-tab="planner" type="button">Fermentacja</button>
+        <button class="tab" data-tab="flours" type="button">Biblioteka mąk</button>
+        <button class="tab" data-tab="profiles" type="button">Profile</button>
+      </nav>
+
+      <section id="calculator" class="tab-panel active" aria-labelledby="calc-title">
+        <div class="workspace-grid">
+          <div class="controls-column">
+            <section class="panel">
+              <div class="section-heading"><div><p class="eyebrow">01 / RECEPTURA</p><h2 id="calc-title">Parametry ciasta</h2></div><span class="step-mark">01</span></div>
+              <div class="field-grid">
+                <label class="field"><span>Styl pizzy</span><select id="style"></select></label>
+                <label class="field"><span>Sposób liczenia</span><select id="calcModeInput"><option value="balls">Liczba kulek</option><option value="flour">Mam mąkę</option></select></label>
+              </div>
+              <div id="ballsFields" class="field-grid">
+                <label class="field"><span>Liczba kulek</span><input id="balls" type="number" min="1" max="500" step="1" inputmode="numeric" value="4"></label>
+                <label class="field"><span>Masa kulki <small>g</small></span><input id="ballWeight" type="text" inputmode="decimal" value="250"></label>
+              </div>
+              <div id="flourFields" class="field-grid" hidden>
+                <label class="field full"><span>Całkowita mąka <small>g · razem z mąką z zakwasu</small></span><input id="flourAmount" type="text" inputmode="decimal" value="1000"></label>
+              </div>
+              <div class="field-grid">
+                <label class="field"><span>Tryb doboru parametrów</span><select id="mode"><option value="auto">Automat</option><option value="hybrid" selected>Hybrydowy</option><option value="manual">Ręczny</option></select></label>
+                <label class="field"><span>Rodzaj zaczynu</span><select id="leaven"><option value="yeast">Drożdże</option><option value="starter">Aktywny zakwas 1:1:2</option></select></label>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="section-heading"><div><p class="eyebrow">02 / MĄKA</p><h2>Mieszanka i dozowanie</h2></div><span class="step-mark">02</span></div>
+              <div class="segmented" role="group" aria-label="Sposób mieszania mąk">
+                <button type="button" data-blend="auto" class="selected">Dobór automatyczny</button>
+                <button type="button" data-blend="manual">Własna mieszanka</button>
+              </div>
+              <div id="blendRows" class="blend-rows"></div>
+              <button id="addFlour" class="text-button" type="button" hidden>＋ Dodaj kolejną mąkę</button>
+              <p id="blendHint" class="helper"></p>
+            </section>
+
+            <section class="panel">
+              <div class="section-heading"><div><p class="eyebrow">03 / PROCENTY PIEKARSKIE</p><h2>Hydracja i dodatki</h2></div><span class="step-mark">03</span></div>
+              <div class="field-grid three">
+                <label class="field"><span>Hydracja <small>%</small></span><input id="hydration" type="text" inputmode="decimal" value="65"></label>
+                <label class="field"><span>Sól <small>%</small></span><input id="salt" type="text" inputmode="decimal" value="2.8"></label>
+                <label class="field"><span>Oliwa <small>%</small></span><input id="oil" type="text" inputmode="decimal" value="0"></label>
+              </div>
+              <div class="range-row"><input id="hydrationRange" type="range" min="50" max="85" step=".5" value="65" aria-label="Suwak hydracji"><span id="hydrationRangeValue">65%</span></div>
+              <div id="yeastFields" class="field-grid">
+                <label class="field"><span>Typ drożdży</span><select id="yeastType"><option value="fresh">Świeże</option><option value="dry">Suche aktywne</option><option value="instant">Instant</option></select></label>
+                <label class="field"><span>Drożdże <small>% mąki</small></span><input id="yeast" type="text" inputmode="decimal" value="0.2"></label>
+              </div>
+              <div id="starterFields" class="field-grid" hidden>
+                <label class="field"><span>Zakwas macierzysty <small>% całkowitej mąki · max 35%</small></span><input id="starterPct" type="text" inputmode="decimal" value="0.65"></label>
+                <p class="helper full">Procent dotyczy masy zakwasu macierzystego o hydracji 100%. Dokarmienie: 1 część zakwasu + 1 część mąki + 2 części wody.</p>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="section-heading"><div><p class="eyebrow">04 / PROCES</p><h2>Fermentacja</h2></div><span class="step-mark">04</span></div>
+              <div class="field-grid">
+                <label class="field"><span>Schemat</span><select id="fermentationMode"><option value="single">Jeden etap</option><option value="split">Wstępna + zimna</option></select></label>
+                <label class="field"><span>Temperatura ciasta <small>°C</small></span><input id="temp" type="text" inputmode="decimal" value="20"></label>
+              </div>
+              <div id="singleFermentation" class="field-grid">
+                <label class="field"><span>Czas fermentacji <small>h</small></span><input id="hours" type="text" inputmode="decimal" value="24"></label>
+              </div>
+              <div id="splitFermentation" class="field-grid" hidden>
+                <label class="field"><span>Wstępna <small>h</small></span><input id="roomHours" type="text" inputmode="decimal" value="7"></label>
+                <label class="field"><span>Temperatura pokoju <small>°C</small></span><input id="roomTemp" type="text" inputmode="decimal" value="20"></label>
+                <label class="field"><span>Etap zimny <small>h</small></span><input id="fridgeHours" type="text" inputmode="decimal" value="48"></label>
+                <label class="field"><span>Lodówka <small>°C</small></span><input id="fridgeTemp" type="text" inputmode="decimal" value="4"></label>
+              </div>
+              <div id="yeastSuggestion" class="suggestion"></div>
+            </section>
+          </div>
+
+          <aside class="results-column">
+            <section class="result-panel">
+              <div class="result-head"><div><p class="eyebrow">LIVE CALCULATION</p><h2>Receptura na żywo</h2></div><span class="live-dot">LIVE</span></div>
+              <div id="summaryMetrics" class="metrics"></div>
+              <div id="recipeOutput" aria-live="polite"></div>
+              <div id="balanceOutput"></div>
+              <div class="result-actions">
+                <button id="saveProfile" class="button-primary" type="button">Zapisz profil</button>
+                <button id="copyRecipe" class="button-secondary" type="button">Kopiuj recepturę</button>
+                <button id="exportRecipe" class="button-secondary" type="button">Eksportuj CSV</button>
+              </div>
+            </section>
+            <section class="panel compact-panel">
+              <p class="eyebrow">KONTROLA PROCESU</p>
+              <div id="warnings" class="warnings"></div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section id="planner" class="tab-panel" hidden>
+        <div class="panel planner-panel">
+          <div class="section-heading"><div><p class="eyebrow">FERMENTATION TIMELINE</p><h2>Plan wypieku</h2><p class="helper">Ustaw godzinę pieczenia. Kalkulator cofnie proces i rozpisze etapy.</p></div></div>
+          <div class="field-grid">
+            <label class="field"><span>Planowany wypiek</span><input id="bakeAt" type="datetime-local"></label>
+            <label class="field"><span>Start fermentacji</span><input id="fermentStart" type="datetime-local" readonly></label>
+          </div>
+          <div id="timeline" class="timeline"></div>
+        </div>
+      </section>
+
+      <section id="flours" class="tab-panel" hidden>
+        <div class="panel">
+          <div class="section-heading"><div><p class="eyebrow">FLOUR INTELLIGENCE</p><h2>Biblioteka mąk</h2><p class="helper">Dane źródłowe przeniesione z Kuchnik 1.5.29. W nie jest wyprowadzane z samego białka.</p></div></div>
+          <label class="search-field"><span>⌕</span><input id="flourSearch" type="search" placeholder="Szukaj mąki, producenta, typu…"></label>
+          <div id="flourLibrary" class="flour-library"></div>
+        </div>
+      </section>
+
+      <section id="profiles" class="tab-panel" hidden>
+        <div class="panel">
+          <div class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>Zapisane profile</h2><p class="helper">Profile są przechowywane lokalnie w IndexedDB i dostępne offline.</p></div></div>
+          <div id="profilesList" class="profiles-list"></div>
+        </div>
+      </section>
+    </main>
+    <footer><span>Pizza Kalkulator PRO</span><span id="appVersion">ENGINE 1.0.0</span><span>Offline-first · Baker's math</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
