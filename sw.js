@@ -1,4 +1,4 @@
-const VERSION = "pizza-engine-v2";
+const VERSION = "pizza-engine-v3";
 const CORE = ["./","./index.html","./styles.css","./app.js","./flours.js","./engine.js","./manifest.webmanifest","./icon.svg"];
 const ASSETS = new Set([".js",".css",".svg",".webmanifest"]);
 self.addEventListener("install",event=>{event.waitUntil((async()=>{const cache=await caches.open(VERSION);await cache.addAll(CORE);await self.skipWaiting();})());});
