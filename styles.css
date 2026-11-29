@@ -327,3 +327,16 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .curve-legend i{width:8px;height:8px;border-radius:50%}.curve-legend .rise{background:#70ad80}.curve-legend .fall{background:var(--tomato)}
 .dark .fermentation-curve{background:#202822}
 @media(max-width:600px){.fermentation-curve{padding:12px}.curve-head strong{font-size:15px}.curve-stats strong{font-size:11px}.curve-chart text{font-size:10px}}
+
+/* Simple no-ruler fermentation calibration */
+.ferment-measure-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.ferment-measure-form .field{min-width:0}
+.ferment-measure-form input,.ferment-measure-form select{width:100%;min-height:44px;padding:9px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface-alt);color:var(--ink);font:inherit;font-size:13px}
+.ferment-measure-form .button-primary{grid-column:1/-1}
+.ferment-observations{display:grid;gap:7px;margin-top:12px}
+.ferment-observation{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-alt)}
+.ferment-observation strong,.ferment-observation small{display:block}
+.ferment-observation strong{font-size:12px}
+.ferment-observation small{margin-top:4px;color:var(--muted);font-size:11px}
+.ferment-observation button{padding:7px 9px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--ink);font-size:11px}
+@media(max-width:600px){.ferment-measure-form{grid-template-columns:1fr}.ferment-measure-form .button-primary{grid-column:auto}}
