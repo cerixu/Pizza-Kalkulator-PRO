@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   mode:"balls",balls:4,ballWeight:250,flour:1000,style:"neapolitan",calcMode:"hybrid",autoOverrides:{},
   blendMode:"auto",blend:[{type:"pizzeria-blue",parts:100}],hydration:65,salt:2.8,oil:0,yeast:.2,yeastType:"fresh",
-  leaven:"yeast",starterPct:.65,fermentationMode:"single",temp:20,hours:24,roomHours:7,roomTemp:20,fridgeHours:48,fridgeTemp:4
+  leaven:"yeast",starterPct:.65,fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22
 };
 const yeastFactor={fresh:1,dry:.4,instant:.33};
 const yeastName={fresh:"świeże",dry:"suche aktywne",instant:"instant"};
@@ -32,7 +32,7 @@ async function restore(){try{const saved=await dbGet("settings","state");if(save
 function equivalentHours(){
   const thermal=t=>Math.pow(2,(num(t,20)-20)/10);
   return state.fermentationMode==="split"
-    ? Math.max(0,state.roomHours)*thermal(state.roomTemp)+Math.max(0,state.fridgeHours)*thermal(state.fridgeTemp)
+    ? Math.max(0,state.roomHours)*thermal(state.roomTemp)+Math.max(0,state.fridgeHours)*thermal(state.fridgeTemp)+Math.max(0,num(state.ballHours,3))*thermal(num(state.ballTemp,22))
     : Math.max(0,state.hours)*thermal(state.temp);
 }
 function yeastSuggestion(){return freshYeastPercent(equivalentHours(),state.yeastType);}
@@ -89,7 +89,7 @@ function compute(){return calculateDough({
 function updateControls(){
   $("style").value=state.style;$("calcModeInput").value=state.mode;$("mode").value=state.calcMode;$("leaven").value=state.leaven;
   $("balls").value=state.balls;$("ballWeight").value=String(state.ballWeight).replace(".",",");$("flourAmount").value=String(state.flour).replace(".",",");
-  ["hydration","salt","oil","yeast","starterPct","temp","hours","roomHours","roomTemp","fridgeHours","fridgeTemp"].forEach(key=>{if($(key)&&document.activeElement!==$(key))$(key).value=String(state[key]).replace(".",",");});
+  ["hydration","salt","oil","yeast","starterPct","temp","hours","roomHours","roomTemp","fridgeHours","fridgeTemp","ballHours","ballTemp"].forEach(key=>{if($(key)&&document.activeElement!==$(key))$(key).value=String(state[key]).replace(".",",");});
   $("yeastType").value=state.yeastType;$("fermentationMode").value=state.fermentationMode;
   $("ballsCountField").hidden=state.mode!=="balls";$("flourFields").hidden=state.mode!=="flour";
   $("starterFields").hidden=state.leaven!=="starter";$("yeastFields").hidden=state.leaven==="starter";
@@ -149,10 +149,10 @@ function techniqueGuide(profile,sourdough){
     teglia:"Wodę dodawaj etapami, a oliwę na końcu. Po fermentacji przełóż delikatnie do natłuszczonej blachy i rozciągaj etapami z przerwami."
   }[state.style];
   const fermentation=state.fermentationMode==="split"
-    ?"Fermentacja dwustopniowa: "+fmt(state.roomHours,1)+" h w "+fmt(state.roomTemp,1)+"°C, następnie "+fmt(state.fridgeHours,1)+" h w "+fmt(state.fridgeTemp,1)+"°C. Czas jest wskazówką — oceniaj objętość, pęcherzyki i sprężystość."
+    ?"Po wyrobieniu cała masa fermentuje w dzieży "+fmt(state.roomHours,1)+" h przy "+fmt(state.roomTemp,1)+"°C. Następnie cała dzieża trafia do lodówki na "+fmt(state.fridgeHours,1)+" h przy "+fmt(state.fridgeTemp,1)+"°C. Dopiero po chłodzeniu dzielisz i kulkujesz; kulki rozrastają się jeszcze "+fmt(num(state.ballHours,3),1)+" h przy "+fmt(num(state.ballTemp,22),1)+"°C."
     :"Fermentacja jednofazowa: "+fmt(state.hours,1)+" h przy "+fmt(state.temp,1)+"°C. Kontroluj wzrost objętości i strukturę, nie sam zegar.";
   const leaven=sourdough
-    ?"Zakwas: dokarm 1:1:2 (zakwas macierzysty : mąka : woda). Użyj, gdy wyraźnie zwiększy objętość, jest napowietrzony i ma wypukły lub właśnie wyrównujący się wierzch. Nie używaj zakwasu, który opadł i pachnie ostro rozpuszczalnikiem."
+    ?"Zakwas Molino Grassi: użyj aktywnego zakwasu przy szczycie aktywności. Ciepły etap w dzieży i długie chłodzenie całej masy liczą się razem — dawkę zakwasu kontroluj z czasem i temperaturą. Bilans 1:1:2 nadal uwzględnia mąkę i wodę wniesione przez zakwas."
     :"Drożdże: rozprowadź równomiernie w wodzie, nie syp bezpośrednio na sól. Przy długiej fermentacji trzymaj się dawki i temperatury — nie dosypuj drożdży tylko dlatego, że ciasto wolno rusza w pierwszej godzinie.";
   const why={
     neapolitan:"Brak oliwy i umiarkowana hydracja wspierają lekką strukturę. Rant pozostawiasz napowietrzony podczas formowania.",
@@ -267,21 +267,26 @@ function exportCSV(){
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="pizza-receptura.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function renderPlanner(){
-  const bake=new Date($("bakeAt").value);if(Number.isNaN(bake.getTime())){$("timeline").innerHTML='<p class="empty-state">Wybierz datę i godzinę wypieku.</p>';$("fermentStart").value="";return;}
-  const events=[];
-  const date=(d)=>new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(d);
-  if(state.fermentationMode==="split"){
-    const coldMs=state.fridgeHours*3600000,roomMs=state.roomHours*3600000;
-    const coldStart=new Date(bake.getTime()-coldMs),roomStart=new Date(coldStart.getTime()-roomMs);
-    events.push({at:roomStart,title:"Start fermentacji wstępnej",desc:state.roomHours+" h · "+state.roomTemp+"°C"});
-    events.push({at:coldStart,title:"Podział / formowanie / lodówka",desc:state.fridgeHours+" h · "+state.fridgeTemp+"°C"});
-  }else{
-    const start=new Date(bake.getTime()-state.hours*3600000);
-    events.push({at:start,title:"Start fermentacji",desc:state.hours+" h · "+state.temp+"°C"});
-  }
-  events.push({at:bake,title:"Wypiek",desc:"Docelowa godzina pieczenia"});
-  $("fermentStart").value=(events[0].at.getFullYear()+"-"+String(events[0].at.getMonth()+1).padStart(2,"0")+"-"+String(events[0].at.getDate()).padStart(2,"0")+"T"+String(events[0].at.getHours()).padStart(2,"0")+":"+String(events[0].at.getMinutes()).padStart(2,"0"));
-  $("timeline").innerHTML=events.map(e=>'<div class="timeline-item"><div class="timeline-time">'+date(e.at)+'</div><div class="timeline-line"></div><div class="timeline-copy"><strong>'+e.title+'</strong><p>'+e.desc+'</p></div></div>').join("");
+ const bake=new Date($("bakeAt").value);
+ if(Number.isNaN(bake.getTime())){$("timeline").innerHTML='<p class="empty-state">Wybierz datę i godzinę wypieku.</p>'; $("fermentStart").value="";return;}
+ const events=[],date=d=>new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(d);
+ if(state.fermentationMode==="split"){
+  const bh=Math.max(0,num(state.ballHours,3)),ballAt=new Date(bake.getTime()-bh*3600000);
+  const coldAt=new Date(ballAt.getTime()-Math.max(0,state.fridgeHours)*3600000);
+  const warmAt=new Date(coldAt.getTime()-Math.max(0,state.roomHours)*3600000);
+  events.push({at:warmAt,title:"Mieszanie i początek fermentacji w dzieży",desc:"Po wyrobieniu przykryj szczelnie; zaczyna się ciepły etap"});
+  events.push({at:coldAt,title:"Koniec ciepłego etapu w dzieży",desc:fmt(state.roomHours,1)+" h · "+fmt(state.roomTemp,1)+"°C. Nadal cała masa, bez dzielenia"});
+  events.push({at:ballAt,title:"Cała dzieża do lodówki",desc:fmt(state.fridgeHours,1)+" h · "+fmt(state.fridgeTemp,1)+"°C. Chłodzenie i dojrzewanie masy"});
+  events.push({at:ballAt,title:"Wyjęcie, podział i kulkowanie",desc:"Podziel na gramatury z receptury i uformuj kulki"});
+  events.push({at:ballAt,title:"Rozrost kulek przed wypiekiem",desc:fmt(bh,1)+" h · "+fmt(num(state.ballTemp,22),1)+"°C"});
+ }else{
+  const start=new Date(bake.getTime()-state.hours*3600000);
+  events.push({at:start,title:"Mieszanie i fermentacja",desc:fmt(state.hours,1)+" h · "+fmt(state.temp,1)+"°C"});
+ }
+ events.push({at:bake,title:"Wypiek",desc:"Docelowa godzina pieczenia"});
+ const first=events[0].at;
+ $("fermentStart").value=first.getFullYear()+"-"+String(first.getMonth()+1).padStart(2,"0")+"-"+String(first.getDate()).padStart(2,"0")+"T"+String(first.getHours()).padStart(2,"0")+":"+String(first.getMinutes()).padStart(2,"0");
+ $("timeline").innerHTML=events.map(e=>'<div class="timeline-item"><div class="timeline-time">'+date(e.at)+'</div><div class="timeline-line"></div><div class="timeline-copy"><strong>'+e.title+'</strong><p>'+e.desc+'</p></div></div>').join("");
 }
 let appRegistration=null;
 let reloadAfterUpdate=false;
@@ -324,7 +329,7 @@ function bindEvents(){
   $("fermentationMode").addEventListener("change",e=>{state.fermentationMode=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();renderPlanner();});
   bindNumber("balls","balls",{min:1,max:500});bindNumber("ballWeight","ballWeight",{min:1,max:5000});bindNumber("flourAmount","flour",{min:1,max:1000000});
   bindNumber("hydration","hydration",{min:0,max:100,parameter:true});bindNumber("salt","salt",{min:0,max:20,parameter:true});bindNumber("oil","oil",{min:0,max:30,parameter:true});bindNumber("yeast","yeast",{min:0,max:10,parameter:true});bindNumber("starterPct","starterPct",{min:0,max:1});
-  bindNumber("temp","temp",{min:-5,max:45});bindNumber("hours","hours",{min:0,max:240});bindNumber("roomHours","roomHours",{min:0,max:240});bindNumber("roomTemp","roomTemp",{min:-5,max:45});bindNumber("fridgeHours","fridgeHours",{min:0,max:500});bindNumber("fridgeTemp","fridgeTemp",{min:-5,max:15});
+  bindNumber("temp","temp",{min:-5,max:45});bindNumber("hours","hours",{min:0,max:240});bindNumber("roomHours","roomHours",{min:0,max:240});bindNumber("roomTemp","roomTemp",{min:-5,max:45});bindNumber("fridgeHours","fridgeHours",{min:0,max:500});bindNumber("fridgeTemp","fridgeTemp",{min:-5,max:15});bindNumber("ballHours","ballHours",{min:0,max:48});bindNumber("ballTemp","ballTemp",{min:-5,max:45});
   ["hydration","salt","oil","yeast"].forEach(key=>$(key).addEventListener("input",()=>{if(state.calcMode==="auto")state.calcMode="hybrid";if(state.calcMode==="hybrid")state.autoOverrides[key]=true;}));
   $("hydrationRange").addEventListener("input",e=>{setParameter("hydration",num(e.target.value));});
   $("yeastType").addEventListener("change",e=>{state.yeastType=e.target.value;syncAuto();persistAndRender();});
