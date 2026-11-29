@@ -15,7 +15,7 @@ let toastTimer;
 
 function num(value,fallback=0){const n=Number(String(value??"").trim().replace(",","."));return Number.isFinite(n)?n:fallback;}
 function fmt(value,dec=1){if(!Number.isFinite(value))return "—";return new Intl.NumberFormat("pl-PL",{maximumFractionDigits:dec}).format(value);}
-function grams(value){return fmt(value,Math.abs(value)>=100?0:1)+" g";}
+function grams(value,decimals=null){return fmt(value,decimals??(Math.abs(value)>=100?0:1))+" g";}
 function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function showToast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200);}
 function openDB(){if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{if(!("indexedDB"in window)){reject(new Error("IndexedDB niedostępne"));return;}const req=indexedDB.open("pizza-pro-db",1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("profiles"))db.createObjectStore("profiles",{keyPath:"id",autoIncrement:true});if(!db.objectStoreNames.contains("settings"))db.createObjectStore("settings",{keyPath:"key"});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});return dbPromise;}
@@ -131,7 +131,7 @@ function paintBlend(){
   });
   $("blendHint").textContent=state.blendMode==="auto"?"Automat dobiera mieszankę do stylu i obciążenia fermentacją. W mieszanki jest estymacją średnią ważoną, nie pomiarem laboratoryjnym.":"Udziały własnej mieszanki są normalizowane do 100%. Zmiana dowolnego udziału natychmiast aktualizuje gramatury.";
 }
-function ingredientRow(name,amount,detail=""){return '<div class="ingredient-row"><span>'+escapeHTML(name)+(detail?'<small>'+escapeHTML(detail)+'</small>':"")+'</span><strong>'+grams(amount)+'</strong></div>';}
+function ingredientRow(name,amount,detail="",precision=null){return '<div class="ingredient-row"><span>'+escapeHTML(name)+(detail?'<small>'+escapeHTML(detail)+'</small>':"")+'</span><strong>'+grams(amount,precision)+'</strong></div>';}
 function paint({preserveBlend=false}={}){
   const r=compute();lastResult=r;const sourdough=state.leaven==="starter",profile=blendProfile(),doughFlour=sourdough?r.doughFlour:r.flour;
   const metrics=[
@@ -140,13 +140,13 @@ function paint({preserveBlend=false}={}){
   $("summaryMetrics").innerHTML=metrics.map(([label,value])=>'<div class="metric"><span>'+label+'</span><strong>'+fmt(value,Math.abs(value)>=100?0:1)+(label.startsWith("Kulki")?" <small>szt.</small>":" <small>g</small>")+'</strong></div>').join("");
   const flourRows=profile.blend.map(row=>ingredientRow(FLOURS[row.type].label,doughFlour*row.pct/100,fmt(row.pct,1)+"% mieszanki · "+(Number.isFinite(FLOURS[row.type].wMin)?"W "+FLOURS[row.type].wMin+"–"+FLOURS[row.type].wMax:"W nieopublikowane"))).join("");
   let dough=flourRows+ingredientRow(sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water)+ingredientRow("Sól",r.salt)+ (r.oil>0?ingredientRow("Oliwa",r.oil):"")+(sourdough?"":ingredientRow("Drożdże "+yeastName[state.yeastType],r.yeast));
-  let starter=sourdough?'<div class="recipe-section"><h3>ZAKWAS · DOKARMIENIE 1:1:2</h3>'+ingredientRow("Zakwas macierzysty · 100% hydracji",r.starterSeed)+ingredientRow("Mąka do zakwasu",r.starterFlour)+ingredientRow("Woda do zakwasu",r.starterWater)+ingredientRow("Aktywny zakwas · gotowy",r.starterTotal)+'</div>':"";
+  let starter=sourdough?'<div class="recipe-section"><h3>ZAKWAS · DOKARMIENIE 1:1:2</h3>'+ingredientRow("Zakwas macierzysty · 100% hydracji",r.starterSeed,"",2)+ingredientRow("Mąka do zakwasu",r.starterFlour,"",2)+ingredientRow("Woda do zakwasu",r.starterWater,"",2)+ingredientRow("Aktywny zakwas · gotowy",r.starterTotal,"",2)+'</div>':"";
   const yieldInfo=state.mode==="flour"?'<div class="recipe-section"><h3>PODZIAŁ CIASTA</h3>'+ingredientRow("Pozostałość poza pełnymi kulkami",r.remainder)+'</div>':"";
   $("recipeOutput").innerHTML=yieldInfo+'<div class="recipe-section"><h3>DO GŁÓWNEGO CIASTA</h3>'+dough+'</div>'+starter;
   const valid=!sourdough||r.balanceValid;
   $("balanceOutput").className="balance"+(valid?"":" invalid");
   $("balanceOutput").textContent=sourdough
-    ?"Bilans mąki: "+grams(r.doughFlour)+" do dzieży + "+grams(r.starterFlour)+" do dokarmienia + "+grams(r.starterMotherFlour)+" z zakwasu macierzystego = "+grams(r.flour)+". Bilans wody: "+grams(r.doughWater)+" do dzieży + "+grams(r.starterWater)+" do dokarmienia + "+grams(r.starterMotherWater)+" z zakwasu macierzystego = "+grams(r.water)+". Aktywny zakwas: "+grams(r.starterTotal)+"."
+    ?"Bilans mąki: "+grams(r.doughFlour)+" do dzieży + "+grams(r.starterFlour,2)+" do dokarmienia + "+grams(r.starterMotherFlour,2)+" z zakwasu macierzystego = "+grams(r.flour)+". Bilans wody: "+grams(r.doughWater)+" do dzieży + "+grams(r.starterWater,2)+" do dokarmienia + "+grams(r.starterMotherWater,2)+" z zakwasu macierzystego = "+grams(r.water)+". Aktywny zakwas: "+grams(r.starterTotal,2)+"."
     :"Hydracja "+fmt(r.water/Math.max(r.flour,1)*100,2)+"% · sól "+fmt(state.salt,2)+"% · "+(state.oil? "oliwa "+fmt(state.oil,2)+"% · ":"")+"procenty piekarskie liczone od całkowitej mąki.";
   const warnings=[];
   if(!valid)warnings.push("Zmniejsz udział zakwasu lub zwiększ hydrację — wkład zakwasu przekracza całkowitą wodę/mąkę receptury.");
@@ -166,7 +166,7 @@ function bindNumber(id,key,{min=0,max=1000000,parameter=false}={}){
 function setTab(tab){document.querySelectorAll(".tab").forEach(btn=>btn.classList.toggle("active",btn.dataset.tab===tab));document.querySelectorAll(".tab-panel").forEach(panel=>{const active=panel.id===tab;panel.hidden=!active;panel.classList.toggle("active",active);});if(tab==="profiles")renderProfiles();if(tab==="flours")renderFlours();}
 function renderFlours(){
   const q=($("flourSearch").value||"").toLocaleLowerCase("pl");
-  $("flourLibrary").innerHTML=Object.entries(FLOURS).filter(([key,f])=>(key+" "+f.label+" "+f.brand).toLocaleLowerCase("pl").includes(q)).map(([key,f])=>'<article class="flour-card"><h3>'+escapeHTML(f.label)+'</h3><div class="flour-tags"><span>'+fmt(f.protein,1)+'% białka</span><span>'+(f.wMin===null?"W —": "W "+f.wMin+"–"+f.wMax)+'</span><span>'+f.hMin+"–"+f.hMax+'% H₂O</span></div><p>'+escapeHTML(f.why)+'</p>'+(f.dataNote?'<p>'+escapeHTML(f.dataNote)+'</p>':"")+(f.url?'<a href="'+escapeHTML(f.url)+'" target="_blank" rel="noopener noreferrer">Źródło danych ↗</a>':"")+'</article>').join("")||'<p class="empty-state">Brak wyników.</p>';
+  $("flourLibrary").innerHTML=Object.entries(FLOURS).filter(([key,f])=>(key+" "+f.label+" "+f.brand).toLocaleLowerCase("pl").includes(q)).map(([key,f])=>'<article class="flour-card"><h3>'+escapeHTML(f.label)+'</h3><div class="flour-tags"><span>'+(Number.isFinite(f.protein)?fmt(f.protein,1)+'% białka':'Białko —')+'</span><span>'+(f.wMin===null?"W —": "W "+f.wMin+"–"+f.wMax)+'</span><span>'+f.hMin+"–"+f.hMax+'% H₂O</span></div><p>'+escapeHTML(f.why)+'</p>'+(f.dataNote?'<p>'+escapeHTML(f.dataNote)+'</p>':"")+(f.url?'<a href="'+escapeHTML(f.url)+'" target="_blank" rel="noopener noreferrer">Źródło danych ↗</a>':"")+'</article>').join("")||'<p class="empty-state">Brak wyników.</p>';
 }
 async function renderProfiles(){
   try{const items=await dbAll("profiles");$("profilesList").innerHTML=items.length?items.sort((a,b)=>b.createdAt-a.createdAt).map(item=>'<div class="profile-card"><div><strong>'+escapeHTML(item.name)+'</strong><p>'+escapeHTML(item.summary)+'</p></div><div><button data-load="'+item.id+'">Wczytaj</button> <button data-delete="'+item.id+'">Usuń</button></div></div>').join(""):'<p class="empty-state">Nie masz jeszcze zapisanych profili.</p>';}
@@ -181,7 +181,7 @@ async function saveProfile(){
 function copyRecipe(){
   const r=compute(),sourdough=state.leaven==="starter",profile=blendProfile(),flour=doughFlour=>profile.blend.map(row=>FLOURS[row.type].label+": "+grams(doughFlour*row.pct/100)).join("\n");
   const lines=["PIZZA ENGINE PRO",STYLES[state.style].label,"Hydracja: "+state.hydration+"% · Sól: "+state.salt+"% · Oliwa: "+state.oil+"%","Mąka łącznie: "+grams(r.flour),"Woda łącznie: "+grams(r.water),"", "DO CIASTA",flour(sourdough?r.doughFlour:r.flour),"Woda: "+grams(sourdough?r.doughWater:r.water),"Sól: "+grams(r.salt)];
-  if(sourdough)lines.push("DO ZAKWASU 1:1:2","Zakwas macierzysty: "+grams(r.starterSeed),"Mąka: "+grams(r.starterFlour),"Woda: "+grams(r.starterWater),"Aktywny zakwas: "+grams(r.starterTotal));
+  if(sourdough)lines.push("DO ZAKWASU 1:1:2","Zakwas macierzysty: "+grams(r.starterSeed,2),"Mąka: "+grams(r.starterFlour,2),"Woda: "+grams(r.starterWater,2),"Aktywny zakwas: "+grams(r.starterTotal,2));
   else lines.push("Drożdże "+yeastName[state.yeastType]+": "+grams(r.yeast));
   if(r.oil)lines.push("Oliwa: "+grams(r.oil));lines.push("Masa ciasta: "+grams(r.total));
   const value=lines.join("\n");
@@ -194,7 +194,7 @@ function exportCSV(){
   profile.blend.forEach(row=>rows.push(["Ciasto",FLOURS[row.type].label,(sourdough?r.doughFlour:r.flour)*row.pct/100,"g"]));
   rows.push(["Ciasto",sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water,"g"],["Ciasto","Sól",r.salt,"g"]);
   if(r.oil)rows.push(["Ciasto","Oliwa",r.oil,"g"]);
-  if(sourdough)rows.push(["Zakwas","Zakwas macierzysty",r.starterSeed,"g"],["Zakwas","Mąka do zakwasu",r.starterFlour,"g"],["Zakwas","Woda do zakwasu",r.starterWater,"g"]);
+  if(sourdough)rows.push(["Zakwas","Zakwas macierzysty",r.starterSeed.toFixed(2),"g"],["Zakwas","Mąka do zakwasu",r.starterFlour.toFixed(2),"g"],["Zakwas","Woda do zakwasu",r.starterWater.toFixed(2),"g"]);
   else rows.push(["Ciasto","Drożdże",r.yeast,"g"]);
   const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(";")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="pizza-receptura.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
