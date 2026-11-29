@@ -251,3 +251,18 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
  .flour-tags span{font-size:10px}
  .helper,.suggestion,.warnings{font-size:11px}
 }
+
+.technique-guide{margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16);color:#f1f0e9}
+.technique-title span{display:block;color:#f18a70;font-size:10px;font-weight:850;letter-spacing:.16em}
+.technique-title strong{display:block;margin-top:5px;font-family:Georgia,serif;font-size:21px;font-weight:600}
+.technique-meta{margin:9px 0 13px;color:#b9c0b9;font-size:11px;line-height:1.5}
+.technique-steps{display:grid;gap:10px;margin:0;padding-left:22px}
+.technique-steps li{padding-left:3px;color:#dce0d9;font-size:12px;line-height:1.65}
+.technique-steps li::marker{color:#f18a70;font-weight:800}
+.technique-steps strong,.technique-why strong,.trouble-list strong{color:#fff}
+.technique-why{margin:15px 0;padding:12px;border-left:3px solid #8dd4a4;border-radius:0 8px 8px 0;background:rgba(65,116,81,.18);color:#d1e4d5;font-size:11px;line-height:1.6}
+.troubleshoot{border:1px solid rgba(255,255,255,.16);border-radius:10px;background:#282f2b}
+.troubleshoot summary{padding:13px;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.trouble-list{padding:0 13px 10px}
+.trouble-list p{margin:0;padding:9px 0;border-top:1px solid rgba(255,255,255,.09);color:#dce0d9;font-size:11px;line-height:1.6}
+@media(max-width:600px){.technique-title strong{font-size:20px}.technique-steps li{font-size:12px;line-height:1.7}.technique-meta,.technique-why{font-size:11px}.troubleshoot summary{font-size:13px}.trouble-list p{font-size:11px}}
