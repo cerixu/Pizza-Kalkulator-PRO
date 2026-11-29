@@ -15,7 +15,8 @@ let toastTimer;
 
 function num(value,fallback=0){const n=Number(String(value??"").trim().replace(",","."));return Number.isFinite(n)?n:fallback;}
 function fmt(value,dec=1){if(!Number.isFinite(value))return "—";return new Intl.NumberFormat("pl-PL",{maximumFractionDigits:dec}).format(value);}
-function grams(value,decimals=null){return fmt(value,decimals??(Math.abs(value)>=100?0:1))+" g";}
+function fixed(value,decimals=2){return Number.isFinite(value)?new Intl.NumberFormat("pl-PL",{minimumFractionDigits:decimals,maximumFractionDigits:decimals}).format(value):"—";}
+function grams(value,decimals=null){const places=decimals??(Math.abs(value)>=100?0:1);return (decimals===null?fmt(value,places):fixed(value,places))+" g";}
 function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function showToast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200);}
 function openDB(){if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{if(!("indexedDB"in window)){reject(new Error("IndexedDB niedostępne"));return;}const req=indexedDB.open("pizza-pro-db",1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("profiles"))db.createObjectStore("profiles",{keyPath:"id",autoIncrement:true});if(!db.objectStoreNames.contains("settings"))db.createObjectStore("settings",{keyPath:"key"});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});return dbPromise;}
@@ -194,7 +195,7 @@ function exportCSV(){
   profile.blend.forEach(row=>rows.push(["Ciasto",FLOURS[row.type].label,(sourdough?r.doughFlour:r.flour)*row.pct/100,"g"]));
   rows.push(["Ciasto",sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water,"g"],["Ciasto","Sól",r.salt,"g"]);
   if(r.oil)rows.push(["Ciasto","Oliwa",r.oil,"g"]);
-  if(sourdough)rows.push(["Zakwas","Zakwas macierzysty",r.starterSeed.toFixed(2),"g"],["Zakwas","Mąka do zakwasu",r.starterFlour.toFixed(2),"g"],["Zakwas","Woda do zakwasu",r.starterWater.toFixed(2),"g"]);
+  if(sourdough)rows.push(["Zakwas","Zakwas macierzysty",r.starterSeed.toFixed(2).replace(".",","),"g"],["Zakwas","Mąka do zakwasu",r.starterFlour.toFixed(2).replace(".",","),"g"],["Zakwas","Woda do zakwasu",r.starterWater.toFixed(2).replace(".",","),"g"]);
   else rows.push(["Ciasto","Drożdże",r.yeast,"g"]);
   const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(";")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="pizza-receptura.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
