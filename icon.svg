@@ -1,41 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <defs>
- <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#252725"/><stop offset=".55" stop-color="#101211"/><stop offset="1" stop-color="#050606"/></linearGradient>
- <linearGradient id="crust" x2=".8" y2="1"><stop stop-color="#ffd58b"/><stop offset=".55" stop-color="#d88736"/><stop offset="1" stop-color="#8e421d"/></linearGradient>
- <linearGradient id="tomato" x2=".8" y2="1"><stop stop-color="#ff6844"/><stop offset="1" stop-color="#a91f18"/></linearGradient>
- <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#f5f5f2"/><stop offset=".18" stop-color="#8c9290"/><stop offset=".5" stop-color="#303634"/><stop offset="1" stop-color="#090c0b"/></linearGradient>
- <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#292e2c"/><stop offset="1" stop-color="#080a09"/></linearGradient>
- <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff6550"/><stop offset="1" stop-color="#bd241b"/></linearGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="12"/><feOffset dy="12"/><feComponentTransfer><feFuncA type="linear" slope=".65"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <clipPath id="pizzaClip"><circle cx="256" cy="198" r="151"/></clipPath>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#252a2d"/><stop offset=".55" stop-color="#101416"/><stop offset="1" stop-color="#050708"/></linearGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".26"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".03"/><stop offset="1" stop-color="#f16a3b" stop-opacity=".25"/></linearGradient>
+ <linearGradient id="crust" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffe0a0"/><stop offset=".5" stop-color="#e99a45"/><stop offset="1" stop-color="#a94e21"/></linearGradient>
+ <linearGradient id="cheese" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff2c9"/><stop offset="1" stop-color="#eebd67"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6248"/><stop offset="1" stop-color="#a91f19"/></linearGradient>
+ <linearGradient id="calc" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#444b4d"/><stop offset=".45" stop-color="#1b2022"/><stop offset="1" stop-color="#090c0d"/></linearGradient>
+ <linearGradient id="key" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#687174"/><stop offset="1" stop-color="#30383a"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="12"/><feOffset dy="12"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<rect x="8" y="8" width="496" height="496" rx="105" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="3"/>
+<rect x="5" y="5" width="502" height="502" rx="108" fill="none" stroke="url(#rim)" stroke-width="5"/>
+<path d="M100 106 Q119 73 160 87 L356 155 Q381 164 366 190 L221 385 Q198 415 180 383 L91 151 Q82 126 100 106Z" fill="url(#crust)" stroke="#ffdfa0" stroke-width="7" filter="url(#shadow)"/>
+<path d="M117 123 Q130 103 158 113 L337 174 Q351 180 341 197 L213 367 Q202 382 192 362 L108 151 Q103 135 117 123Z" fill="#b93620"/>
+<path d="M128 130 Q137 118 157 125 L325 182 L205 350Z" fill="url(#cheese)"/>
+<g fill="url(#red)" stroke="#8f271d" stroke-width="5">
+ <circle cx="168" cy="178" r="23"/><circle cx="248" cy="205" r="21"/><circle cx="187" cy="267" r="20"/><circle cx="280" cy="271" r="18"/>
+</g>
+<g fill="#278c45" stroke="#14552e" stroke-width="3">
+ <path d="M211 145 Q229 111 261 128 Q254 158 219 163Z"/><path d="M151 291 Q164 256 194 266 Q190 297 157 307Z"/>
+</g>
+<g fill="#b5e58b" opacity=".75"><path d="M218 151q17-19 31-17-11 18-26 22z"/><path d="M160 294q13-20 26-22-7 18-20 25z"/></g>
 <g filter="url(#shadow)">
- <circle cx="256" cy="190" r="156" fill="url(#crust)"/>
- <circle cx="256" cy="190" r="133" fill="url(#tomato)"/>
- <g clip-path="url(#pizzaClip)">
-  <path d="M128 132q38-65 108-71t128 55q-35 10-62 34t-44 67q-35-43-75-55t-55-30z" fill="#f7f0df"/>
-  <path d="M169 80q22-15 43 2l-9 28q-27 9-42-8zM282 95q22-15 42 5l-12 28q-28 7-39-11zM223 173q23-16 44 4l-8 28q-28 8-42-11zM322 190q22-13 39 7l-13 25q-27 4-35-13zM164 235q18-14 36 2l-8 25q-25 8-36-9z" fill="#fff8e9"/>
-  <g fill="#a92820"><circle cx="199" cy="145" r="9"/><circle cx="282" cy="149" r="8"/><circle cx="245" cy="235" r="8"/><circle cx="340" cy="143" r="7"/><circle cx="158" cy="185" r="7"/></g>
-  <g fill="#2e713d"><path d="M250 105q-31-36-57-5 26 7 36 33-1-20 21-28z"/><path d="M310 235q-4-36 30-47-3 28-30 47z"/></g>
-  <g fill="#6d351d" opacity=".8"><circle cx="130" cy="145" r="5"/><circle cx="371" cy="180" r="5"/><circle cx="184" cy="295" r="5"/><circle cx="328" cy="283" r="5"/><circle cx="257" cy="48" r="5"/></g>
+ <rect x="224" y="171" width="207" height="260" rx="39" fill="url(#calc)" stroke="#f4e6ce" stroke-width="9"/>
+ <rect x="244" y="192" width="167" height="76" rx="19" fill="#0b1012" stroke="#697174" stroke-width="2"/>
+ <text x="327" y="249" fill="#fff5df" font-family="Arial,sans-serif" font-size="62" font-weight="600" text-anchor="middle">%</text>
+ <g fill="url(#key)" stroke="#858c8d" stroke-width="2">
+  <rect x="245" y="287" width="48" height="48" rx="13"/><rect x="304" y="287" width="48" height="48" rx="13"/><rect x="363" y="287" width="48" height="48" rx="13"/>
+  <rect x="245" y="347" width="48" height="48" rx="13"/><rect x="304" y="347" width="48" height="48" rx="13"/>
+ </g>
+ <rect x="363" y="347" width="48" height="48" rx="13" fill="url(#red)" stroke="#ff9274" stroke-width="2"/>
+ <g fill="#fff4df" font-family="Arial,sans-serif" font-size="34" font-weight="500" text-anchor="middle">
+  <text x="269" y="322">+</text><text x="328" y="322">−</text><text x="387" y="322">×</text><text x="269" y="382">÷</text><text x="328" y="382">·</text><text x="387" y="382">=</text>
  </g>
 </g>
-<g filter="url(#shadow)">
- <rect x="112" y="219" width="288" height="232" rx="42" fill="url(#metal)" stroke="#d9dedb" stroke-width="5"/>
- <rect x="127" y="234" width="258" height="98" rx="27" fill="url(#screen)" stroke="#ffffff" stroke-opacity=".12" stroke-width="2"/>
- <path d="M178 305l44-54q5-6 12 0l45 54z" fill="none" stroke="#f6f4ec" stroke-width="9" stroke-linejoin="round"/>
- <circle cx="214" cy="281" r="5" fill="#f6f4ec"/><circle cx="238" cy="293" r="5" fill="#f6f4ec"/>
- <path d="M294 260h52M320 234v52" stroke="#f6f4ec" stroke-width="9" stroke-linecap="round"/>
- <g fill="#777f7b" stroke="#c4cac6" stroke-width="2">
-  <rect x="136" y="348" width="66" height="42" rx="12"/><rect x="214" y="348" width="66" height="42" rx="12"/>
-  <rect x="136" y="399" width="66" height="39" rx="12"/><rect x="214" y="399" width="66" height="39" rx="12"/>
- </g>
- <rect x="292" y="348" width="78" height="90" rx="14" fill="url(#red)" stroke="#ff8a75" stroke-width="2"/>
- <g stroke="#fffaf2" stroke-width="7" stroke-linecap="round"><path d="M157 369h24M169 357v24M236 369h22M247 358v22M158 419l22-1M236 419h22"/></g>
- <path d="M318 377h26M318 392h26" stroke="#fffaf2" stroke-width="7" stroke-linecap="round"/>
-</g>
-<path d="M179 476h154" stroke="#e8e1d3" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/>
-<path d="M218 476h25" stroke="#2d8a50" stroke-width="5" stroke-linecap="round"/><path d="M268 476h25" stroke="#d64032" stroke-width="5" stroke-linecap="round"/>
+<rect x="145" y="458" width="222" height="12" rx="6" fill="#fff" opacity=".9"/>
+<path d="M145 464a6 6 0 0 1 6-6h70v12h-70a6 6 0 0 1-6-6" fill="#168b48"/>
+<path d="M291 458h70a6 6 0 0 1 0 12h-70z" fill="#d52d28"/>
 </svg>
