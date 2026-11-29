@@ -66,7 +66,7 @@
               </div>
               <div class="field-grid">
                 <label class="field"><span>Tryb doboru parametrów</span><select id="mode"><option value="auto">Automat</option><option value="hybrid" selected>Hybrydowy</option><option value="manual">Ręczny</option></select></label>
-                <label class="field"><span>Rodzaj zaczynu</span><select id="leaven"><option value="yeast">Drożdże</option><option value="starter">Aktywny zakwas 1:1:2</option></select></label>
+                <label class="field"><span>Rodzaj zaczynu</span><select id="leaven"><option value="fresh">Drożdże świeże</option><option value="dry">Drożdże suche aktywne</option><option value="instant">Drożdże suche instant</option><option value="starter">Aktywny zakwas 1:1:2</option></select></label>
               </div>
             </section>
 
@@ -90,8 +90,7 @@
               </div>
               <div class="range-row"><input id="hydrationRange" type="range" min="50" max="85" step=".5" value="65" aria-label="Suwak hydracji"><span id="hydrationRangeValue">65%</span></div>
               <div id="yeastFields" class="field-grid">
-                <label class="field"><span>Typ drożdży</span><select id="yeastType"><option value="fresh">Świeże</option><option value="dry">Suche aktywne</option><option value="instant">Suche instant</option></select></label>
-                <label class="field"><span>Drożdże <small>% mąki</small></span><input id="yeast" type="text" inputmode="decimal" value="0.2"></label><p class="helper full">Suche aktywne: uwodnij zgodnie z instrukcją producenta. Suche instant: możesz wymieszać bezpośrednio z mąką. Dawka jest przeliczana względem drożdży świeżych.</p>
+                <label class="field full"><span>Drożdże <small>% mąki</small></span><input id="yeast" type="text" inputmode="decimal" value="0.2"></label><p class="helper full">Suche aktywne: uwodnij zgodnie z instrukcją producenta. Suche instant: możesz wymieszać bezpośrednio z mąką. Dawka jest przeliczana względem drożdży świeżych.</p>
               </div>
               <div id="starterFields" class="field-grid" hidden>
                 <label class="field"><span>Zakwas macierzysty <small>% całkowitej mąki · max 1%</small></span><input id="starterPct" type="text" inputmode="decimal" value="0.65"></label>
