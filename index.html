@@ -143,20 +143,20 @@
 
       <section id="planner" class="tab-panel" hidden>
         <div class="panel planner-panel">
-          <div class="section-heading"><div><p class="eyebrow">PROCES / OŚ CZASU</p><h2>Od dzieży do pieca</h2><p class="helper">Ustaw godzinę pieczenia. Kalkulator cofnie proces i rozpisze etapy.</p></div></div>
+          <div class="section-heading"><div><p class="eyebrow">PROCES / KROK PO KROKU</p><h2>Co i kiedy robisz?</h2><p class="helper">Ustaw godzinę wypieku. Zobaczysz proste pytania: kiedy zrobiłeś zakwas, dodałeś składniki, złożyłeś i schłodziłeś ciasto.</p></div></div>
           <div class="field-grid">
             <label class="field"><span>Planowany wypiek</span><input id="bakeAt" type="datetime-local"></label>
             <label class="field"><span>Start przygotowań</span><input id="fermentStart" type="datetime-local" readonly></label>
           </div>
           <div class="planner-settings">
-            <div class="section-heading"><div><p class="eyebrow">TIMING / PROCESS CONTROL</p><h3>Parametry technologiczne</h3></div></div>
+            <div class="section-heading"><div><p class="eyebrow">USTAWIENIA CZASU</p><h3>Ile czasu zajmują Ci etapy?</h3></div></div>
             <div class="field-grid three">
-              <label class="field"><span>Dojrzewanie zakwasu <small>h</small></span><input id="starterMatureHours" type="text" inputmode="decimal" value="6"></label>
-              <label class="field"><span>Autoliza <small>min · 0 = pomiń</small></span><input id="autolyseHours" type="text" inputmode="decimal" value="30"></label>
-              <label class="field"><span>Wyrabianie <small>min</small></span><input id="mixMinutes" type="text" inputmode="decimal" value="20"></label>
-              <label class="field"><span>Odpoczynek po mieszaniu <small>min</small></span><input id="restMinutes" type="text" inputmode="decimal" value="15"></label>
-              <label class="field"><span>Liczba składań <small>szt.</small></span><input id="foldCount" type="text" inputmode="numeric" value="2"></label>
-              <label class="field"><span>Odstęp składań <small>min</small></span><input id="foldInterval" type="text" inputmode="decimal" value="20"></label>
+              <label class="field"><span>Ile godzin wcześniej robisz zakwas? <small>h</small></span><input id="starterMatureHours" type="text" inputmode="decimal" value="6"></label>
+              <label class="field"><span>Ile minut odpoczywa mąka z wodą? <small>0 = pomiń</small></span><input id="autolyseHours" type="text" inputmode="decimal" value="30"></label>
+              <label class="field"><span>Ile minut wyrabiasz ciasto? <small>min</small></span><input id="mixMinutes" type="text" inputmode="decimal" value="20"></label>
+              <label class="field"><span>Ile minut odpoczywa ciasto po wyrabianiu? <small>min</small></span><input id="restMinutes" type="text" inputmode="decimal" value="15"></label>
+              <label class="field"><span>Ile razy składasz ciasto? <small>razy</small></span><input id="foldCount" type="text" inputmode="numeric" value="2"></label>
+              <label class="field"><span>Co ile minut robisz kolejne składanie? <small>min</small></span><input id="foldInterval" type="text" inputmode="decimal" value="20"></label>
             </div>
           </div>
           <div id="plannerSummary"></div>
