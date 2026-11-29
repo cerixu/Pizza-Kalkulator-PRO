@@ -68,8 +68,8 @@ function autoParameters(){
   const style=STYLES[state.style]||STYLES.neapolitan,profile=blendProfile();
   const low=Math.max(profile.hMin,style.hydrationMin),high=Math.min(profile.hMax,style.hydrationMax);
   const hydration=low<=high?Math.max(low,Math.min(high,style.hydration)):Math.max(profile.hMin,Math.min(profile.hMax,style.hydration));
-  const suggested=yeastSuggestion()/ (yeastFactor[state.yeastType]||1);
-  return {hydration,salt:style.salt,oil:style.oil,yeast:Number.isFinite(suggested)?suggested*(yeastFactor[state.yeastType]||1):state.yeast};
+  const suggested=yeastSuggestion();
+  return {hydration,salt:style.salt,oil:style.oil,yeast:Number.isFinite(suggested)?suggested:state.yeast};};
 }
 function syncAuto(){
   if(state.calcMode==="manual")return;
