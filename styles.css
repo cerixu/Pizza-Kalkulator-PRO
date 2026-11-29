@@ -266,3 +266,9 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .trouble-list{padding:0 13px 10px}
 .trouble-list p{margin:0;padding:9px 0;border-top:1px solid rgba(255,255,255,.09);color:#dce0d9;font-size:11px;line-height:1.6}
 @media(max-width:600px){.technique-title strong{font-size:20px}.technique-steps li{font-size:12px;line-height:1.7}.technique-meta,.technique-why{font-size:11px}.troubleshoot summary{font-size:13px}.trouble-list p{font-size:11px}}
+
+/* Manual PWA update control */
+.refresh-button{min-height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:750;white-space:nowrap}
+.refresh-button:active{background:var(--surface-alt)}
+.refresh-button:disabled{opacity:.65;cursor:wait}
+@media(max-width:600px){.refresh-button{width:39px;height:39px;min-height:39px;padding:0;border-radius:50%;font-size:19px}.refresh-button span{display:none}.top-actions{gap:7px}}
