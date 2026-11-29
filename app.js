@@ -286,20 +286,20 @@ function renderPlanner(){
  const activeStarterAt=mins(mixStart,-num(state.mixMinutes,20));
  const feedAt=sourdough?minus(activeStarterAt,num(state.starterMatureHours,6)):null;
  if(sourdough){
-   add(feedAt,"01","Dokarm zakwas Molino Grassi","Odważ składniki zakwasu według bilansu poniżej. Proporcja 1:1:2: zakwas macierzysty, mąka, woda.", "Gotowy zakwas: "+grams(r.starterTotal,2)+" · użyj przy szczycie aktywności, nie tylko po upływie czasu.");
+   add(feedAt,"01","Kiedy zrobiłeś zakwas?","Odmierz zakwas macierzysty, mąkę i wodę. Wymieszaj i zostaw do aktywacji.", "Zakwas macierzysty: "+grams(r.starterSeed,2)+" · mąka: "+grams(r.starterFlour,2)+" · woda: "+grams(r.starterWater,2)+" · gotowy zakwas: "+grams(r.starterTotal,2)+". Użyj, gdy jest aktywny i napowietrzony.");
  }
- add(autolyseStart,"02",num(state.autolyseHours,30)>0?"Odważenie i autoliza":"Odważenie składników","Połącz mąkę przeznaczoną do ciasta z większością wody. Bez soli i bez zakwasu na tym etapie.","Mąka do ciasta: "+grams(sourdough?r.doughFlour:r.flour)+" · woda na start: "+grams((sourdough?r.doughWater:r.water)*.9)+" (90% wody ciasta).");
- if(num(state.autolyseHours,30)>0)add(mixStart,"03","Koniec autolizy · dodaj zaczyn","Dodaj aktywny zakwas albo drożdże. Zacznij wyrabianie; dolewaj stopniowo odłożoną wodę.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2)+" · woda odłożona: "+grams(r.doughWater*.1):"Drożdże: "+grams(r.yeast)+" · woda odłożona: "+grams(r.water*.1));
- else add(mixStart,"03","Mieszanie właściwe","Połącz mąkę, wodę i zakwas lub drożdże. Rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
- add(mins(mixStart,num(state.mixMinutes,20)),"04","Sól i zakończenie wyrabiania","Dodaj sól po wstępnym połączeniu ciasta; resztę wody wprowadź stopniowo. Oliwę, jeśli występuje, dodaj pod koniec.", "Sól: "+grams(r.salt)+(r.oil>0?" · oliwa: "+grams(r.oil):""));
- if(folds)foldTimes.forEach((at,i)=>add(at,"05","Składanie "+(i+1),"Delikatnie złóż ciasto, napnij strukturę i ponownie przykryj.", "Nie wyciskaj gazu i nie rozrywaj siatki glutenowej."));
- add(bulkStart,"06","Początek fermentacji masowej","Przykryj szczelnie całą dzieżę. Zostaw w temperaturze ustawionej w kalkulatorze.",state.fermentationMode==="split"?fmt(state.roomHours,1)+" h · "+fmt(state.roomTemp,1)+"°C":"Fermentacja jednofazowa · "+fmt(state.hours,1)+" h · "+fmt(state.temp,1)+"°C");
+ add(autolyseStart,"02",num(state.autolyseHours,30)>0?"Kiedy połączyłeś mąkę z wodą?":"Kiedy odważyłeś składniki?","Wsyp mąkę do dzieży i dolej wodę na początek. Wymieszaj tylko do połączenia składników. Bez soli i zakwasu.","Mąka: "+grams(sourdough?r.doughFlour:r.flour)+" · woda na start: "+grams((sourdough?r.doughWater:r.water)*.9)+". Pozostałą wodę zostaw na później.");
+ if(num(state.autolyseHours,30)>0)add(mixStart,"03",sourdough?"Kiedy dodałeś zakwas?":"Kiedy dodałeś drożdże?","Dodaj zaczyn do ciasta i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
+ else add(mixStart,"03",sourdough?"Kiedy dodałeś zakwas i zacząłeś mieszać?":"Kiedy dodałeś drożdże i zacząłeś mieszać?","Połącz składniki i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
+ add(mins(mixStart,num(state.mixMinutes,20)),"04","Kiedy dodałeś sól i skończyłeś wyrabianie?","Dodaj sól po wstępnym połączeniu ciasta. Resztę wody dolewaj stopniowo, a oliwę dodaj pod koniec.", "Sól: "+grams(r.salt)+(r.oil>0?" · oliwa: "+grams(r.oil):""));
+ if(folds)foldTimes.forEach((at,i)=>add(at,"05","Kiedy zrobiłeś składanie "+(i+1)+"?","Delikatnie złóż ciasto, napnij strukturę i ponownie przykryj.", "Nie wyciskaj gazu i nie rozrywaj siatki glutenowej."));
+ add(bulkStart,"06","Kiedy odstawiłeś ciasto do fermentacji?","Przykryj szczelnie całą dzieżę. Zostaw w temperaturze ustawionej w kalkulatorze.",state.fermentationMode==="split"?fmt(state.roomHours,1)+" h · "+fmt(state.roomTemp,1)+"°C":"Fermentacja jednofazowa · "+fmt(state.hours,1)+" h · "+fmt(state.temp,1)+"°C");
  if(state.fermentationMode==="split"){
-   add(fridgeAt,"07","Przenieś całą dzieżę do lodówki","Nie dziel i nie kulkuj przed chłodzeniem. Szczelnie przykryj pojemnik.",fmt(state.fridgeHours,1)+" h · "+fmt(state.fridgeTemp,1)+"°C");
-   add(ballAt,"08","Wyjmij, podziel i zakulkuj","Podziel na masy z receptury. Uformuj kulki z napiętą, nieporwaną powierzchnią.","Liczba porcji: "+r.ballCount+" · masa docelowa: "+grams(state.ballWeight));
-   add(ballAt,"09","Końcowe rozrastanie kulek","Zostaw kulki przykryte, aż będą napowietrzone i rozluźnione.",fmt(state.ballHours,1)+" h · "+fmt(state.ballTemp,1)+"°C");
+   add(fridgeAt,"07","Kiedy wstawiłeś całą dzieżę do lodówki?","Nie dziel i nie kulkuj przed chłodzeniem. Szczelnie przykryj pojemnik.",fmt(state.fridgeHours,1)+" h · "+fmt(state.fridgeTemp,1)+"°C");
+   add(ballAt,"08","Kiedy wyjąłeś ciasto i zrobiłeś kulki?","Podziel na masy z receptury. Uformuj kulki z napiętą, nieporwaną powierzchnią.","Liczba porcji: "+fmt(r.ballCount,0)+" · masa docelowa: "+grams(state.ballWeight));
+   add(ballAt,"09","Kiedy odstawiłeś kulki do końcowego rozrostu?","Zostaw kulki przykryte, aż będą napowietrzone i rozluźnione.",fmt(state.ballHours,1)+" h · "+fmt(state.ballTemp,1)+"°C");
  }
- add(bake,"10","Wypiek","Nagrzej piec i powierzchnię wypiekową odpowiednio wcześniej. Formuj i wypiekaj.", "Planowana godzina: "+date(bake));
+ add(bake,"10","O której godzinie wypiekasz pizzę?","Nagrzej piec i powierzchnię wypiekową odpowiednio wcześniej. Formuj i wypiekaj.", "Planowana godzina: "+date(bake));
  events.sort((a,b)=>a.at-b.at);
  const first=events[0].at;
  $("fermentStart").value=first.getFullYear()+"-"+String(first.getMonth()+1).padStart(2,"0")+"-"+String(first.getDate()).padStart(2,"0")+"T"+String(first.getHours()).padStart(2,"0")+":"+String(first.getMinutes()).padStart(2,"0");
