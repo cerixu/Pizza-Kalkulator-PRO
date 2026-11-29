@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   mode:"balls",balls:4,ballWeight:250,flour:1000,style:"neapolitan",calcMode:"hybrid",autoOverrides:{},
   blendMode:"auto",blend:[{type:"pizzeria-blue",parts:100}],hydration:65,salt:2.8,oil:0,yeast:.2,yeastType:"fresh",
-  leaven:"yeast",starterPct:.65,starterFlourType:"grassi-manitoba",fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22,starterMatureHours:6,autolyseHours:30,mixMinutes:20,restMinutes:15,foldCount:2,foldInterval:20,plannerLog:{}
+  leaven:"yeast",starterPct:.65,starterFlourType:"grassi-manitoba",fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22,starterMatureHours:6,autolyseHours:30,mixMinutes:20,restMinutes:15,foldCount:2,foldInterval:20,plannerLog:{},fermentationMeasurements:[]
 };
 const yeastFactor={fresh:1,dry:.4,instant:.33};
 const yeastName={fresh:"świeże",dry:"suche aktywne",instant:"instant"};
@@ -266,6 +266,20 @@ function exportCSV(){
   const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(";")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="pizza-receptura.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
+
+function localDateTimeValue(d){const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());}
+function renderFermentationCalibration(bulkStart,bake,date){
+ const holder=$("fermentationCalibration");if(!holder)return;
+ const points=(Array.isArray(state.fermentationMeasurements)?state.fermentationMeasurements:[]).filter(p=>p&&p.at&&Number.isFinite(Number(p.progress))).sort((a,b)=>new Date(a.at)-new Date(b.at));
+ const decline=points.find(p=>p.progress==="decline"||p.structure==="falling"),full=points.find(p=>Number(p.progress)>=100),positive=points.filter(p=>Number.isFinite(Number(p.progress))).slice(-2);
+ let peakText="Za mało danych",basis="Dodaj obserwacje wzrostu ciasta.";
+ if(decline)peakText="Szczyt minął · "+date(new Date(decline.at)),basis="Zapisano oznaki opadania ciasta. To obserwacja, nie prognoza.";
+ else if(full)peakText="Osiągnięty · "+date(new Date(full.at)),basis="Oznaczyłeś 100% wzrostu. Obserwuj, czy ciasto utrzymuje napięcie.";
+ else if(positive.length>=2){const a=positive[0],b=positive[1],dt=(new Date(b.at)-new Date(a.at))/3600000,dp=Number(b.progress)-Number(a.progress);if(dt>0&&dp>0){const hours=Math.max(0,(100-Number(b.progress))/(dp/dt)),at=new Date(Math.min(new Date(bake).getTime(),new Date(b.at).getTime()+hours*3600000));peakText="Prognoza · "+date(at);basis="Ekstrapolacja ostatniego tempa wzrostu do 100%. To przybliżenie, nie pomiar biologicznego maksimum.";}}
+ const confidence=decline||full?"Potwierdzenie obserwacją":points.length>=3?"Lepsza · 3+ obserwacje":points.length===2?"Wstępna · 2 obserwacje":points.length===1?"Niska · 1 obserwacja":"Brak danych";
+ const rows=points.map((p,i)=>'<div class="ferment-observation"><span><strong>'+new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(p.at))+'</strong><small>'+(p.progress==="decline"?"Spada":Number(p.progress)+"% wzrostu")+' · '+(p.structure||"struktura nieoceniona")+(p.temp!==""&&p.temp!=null?" · "+escapeHTML(p.temp)+"°C":"")+'</small></span><button type="button" data-remove-measurement="'+i+'">Usuń</button></div>').join("");
+ holder.innerHTML='<section class="fermentation-curve calibration-card"><div class="curve-head"><div><small>KALIBRACJA NA PODSTAWIE OBSERWACJI</small><strong>Jak rośnie Twoje ciasto?</strong></div><span class="curve-tag">'+points.length+' POMIARÓW</span></div><div class="curve-stats"><div><small>Szczyt fermentacji</small><strong>'+escapeHTML(peakText)+'</strong></div><div><small>Pewność</small><strong>'+confidence+'</strong></div></div><p class="planner-note">'+escapeHTML(basis)+'</p><div class="ferment-measure-form"><label class="field"><span>Kiedy obserwujesz?</span><input id="measurementAt" type="datetime-local" value="'+localDateTimeValue(new Date())+'"></label><label class="field"><span>Wzrost ciasta</span><select id="measurementProgress"><option value="0">0% · bez widocznego wzrostu</option><option value="25">25% · lekko ruszyło</option><option value="50" selected>50% · wyraźnie urosło</option><option value="75">75% · mocno napuszone</option><option value="100">100% · maksymalny wzrost</option><option value="decline">Spada · zaczyna opadać</option></select></label><label class="field"><span>Struktura ciasta</span><select id="measurementStructure"><option value="firm">Zwarte</option><option value="elastic" selected>Sprężyste</option><option value="loose">Luźne</option><option value="falling">Rozlewa się / zapada</option></select></label><label class="field"><span>Temperatura ciasta <small>°C · opcjonalnie</small></span><input id="measurementTemp" type="text" inputmode="decimal" placeholder="np. 22,5"></label><button type="button" id="saveFermentationMeasurement" class="button-primary">Zapisz obserwację</button></div><div class="ferment-observations">'+(rows||'<p class="planner-note">Nie ma jeszcze pomiarów. Dodaj pierwszy, gdy ciasto zacznie pracować.</p>')+'</div><p class="planner-note">Procent jest Twoją oceną wizualną — nie wymaga miarki. Porównuj ciasto w tym samym pojemniku. Model uczy się tempa wzrostu z kolejnych wpisów; temperatura jest dodatkową informacją, nie magicznym przelicznikiem.</p></section>';
+}
 function renderPlanner(){
  const bake=new Date($("bakeAt").value);
  if(Number.isNaN(bake.getTime())){$("timeline").innerHTML='<p class="empty-state">Wybierz datę i godzinę wypieku.</p>'; $("fermentStart").value="";return;}
@@ -330,15 +344,8 @@ function renderPlanner(){
  });
  const feed=sourdough?'<div class="planner-dose"><strong>Zakwas do przygotowania</strong><span>Macierzysty: '+grams(r.starterSeed,2)+' · Mąka: '+grams(r.starterFlour,2)+' · Woda: '+grams(r.starterWater,2)+' · Gotowy: '+grams(r.starterTotal,2)+'</span></div>':"";
  const doughWater=sourdough?r.doughWater:r.water;
- const fermentEnd=state.fermentationMode==="split"?bake:bake;
- const peakAt=new Date(bulkStart.getTime()+(bake-bulkStart)*0.82);
- const declineAt=new Date(bulkStart.getTime()+(bake-bulkStart)*0.94);
- const curveX=[34,86,138,190,242,294,346,398,450];
- const curveY=[142,128,105,77,48,27,18,31,61];
- const curvePath=curveX.map((px,j)=>(j?"L":"M")+px+" "+curveY[j]).join(" ");
- const peakLabel=date(peakAt),declineLabel=date(declineAt);
- const curve='<section class="fermentation-curve"><div class="curve-head"><div><small>MODEL PRZEBIEGU FERMENTACJI</small><strong>Kiedy ciasto jest w szczycie?</strong></div><span class="curve-tag">ESTYMACJA</span></div><div class="curve-stats"><div><small>Przewidywany szczyt</small><strong>'+peakLabel+'</strong></div><div><small>Spadek siły ciasta</small><strong>około '+declineLabel+'</strong></div></div><svg class="curve-chart" viewBox="0 0 484 184" role="img" aria-label="Szacowany wzrost ciasta do szczytu, a następnie spadek jego siły"><defs><linearGradient id="curveFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#79b98a" stop-opacity=".35"/><stop offset="100%" stop-color="#79b98a" stop-opacity="0"/></linearGradient></defs><path d="M34 151 H450" class="curve-axis"/><path d="M34 18 V151" class="curve-axis"/><path d="M34 142 '+curvePath.slice(1)+' L450 151 L34 151 Z" class="curve-area"/><path d="'+curvePath+'" class="curve-line"/><path d="M'+curveX[6]+' 18 V151" class="curve-marker peak"/><path d="M'+curveX[7]+' 18 V151" class="curve-marker decline"/><circle cx="'+curveX[6]+'" cy="'+curveY[6]+'" r="5" class="curve-dot peak-dot"/><text x="34" y="170">Start fermentacji</text><text x="450" y="170" text-anchor="end">Wypiek</text><text x="'+curveX[6]+'" y="12" text-anchor="middle">SZCZYT</text><text x="'+curveX[7]+'" y="12" text-anchor="middle">SPADEK</text></svg><div class="curve-legend"><span><i class="rise"></i>Wzrost i budowanie gazu</span><span><i class="fall"></i>Utrata napięcia i osłabienie</span></div><p class="planner-note">To orientacyjny model dla zaplanowanego czasu i temperatury, nie pomiar objętości ciasta. Jeśli kulki już się rozpływają, tracą napięcie i zapadają się, są po szczycie — nie czekaj na godzinę z wykresu.</p></section>';
- $("plannerSummary").innerHTML='<div class="planner-summary-grid"><div><small>Start pracy</small><strong>'+date(first)+'</strong></div><div><small>Wypiek</small><strong>'+date(bake)+'</strong></div><div><small>Łączny czas procesu</small><strong>'+fmt((bake-first)/3600000,1)+' h</strong></div></div>'+feed+curve+'<p class="planner-note">Ilości wody w autolizie i dolewce to podział wody przeznaczonej do ciasta; woda z zakwasu jest rozliczona osobno. Czasy są planem roboczym — o gotowości decyduje aktywność zakwasu i stan ciasta.</p>';
+ $("plannerSummary").innerHTML='<div class="planner-summary-grid"><div><small>Start pracy</small><strong>'+date(first)+'</strong></div><div><small>Wypiek</small><strong>'+date(bake)+'</strong></div><div><small>Łączny czas procesu</small><strong>'+fmt((bake-first)/3600000,1)+' h</strong></div></div>'+feed+'<div id="fermentationCalibration"></div><p class="planner-note">Ilości wody w autolizie i dolewce to podział wody przeznaczonej do ciasta; woda z zakwasu jest rozliczona osobno. Czasy są planem roboczym — o gotowości decyduje aktywność zakwasu i stan ciasta.</p>';
+ renderFermentationCalibration(bulkStart,bake,date);
 }
 let appRegistration=null;
 let reloadAfterUpdate=false;
@@ -390,7 +397,19 @@ function bindEvents(){
   $("saveProfile").addEventListener("click",saveProfile);$("copyRecipe").addEventListener("click",copyRecipe);$("exportRecipe").addEventListener("click",exportCSV);
   $("flourSearch").addEventListener("input",renderFlours);
   $("bakeAt").addEventListener("input",renderPlanner);
- $("timeline").addEventListener("click",async event=>{const button=event.target.closest("[data-log-action]");if(!button)return;const key=button.dataset.logAction;const input=[...$("timeline").querySelectorAll("[data-actual-time]")].find(el=>el.dataset.actualTime===key);if(!input)return;state.plannerLog=state.plannerLog||{};if(state.plannerLog[key])delete state.plannerLog[key];else{if(!input.value){showToast("Wpisz datę i godzinę wykonania");return;}state.plannerLog[key]=input.value;}await persist();renderPlanner();showToast(state.plannerLog[key]?"Etap zapisany":"Potwierdzenie cofnięte");});
+ $("plannerSummary").addEventListener("click",async event=>{
+    const remove=event.target.closest("[data-remove-measurement]");
+    if(remove){state.fermentationMeasurements.splice(Number(remove.dataset.removeMeasurement),1);await persist();renderPlanner();return;}
+    if(event.target.id==="saveFermentationMeasurement"){
+      const at=$("measurementAt").value,progress=$("measurementProgress").value,structure=$("measurementStructure").value,tempRaw=$("measurementTemp").value.trim(),temp=tempRaw===""?"":num(tempRaw,NaN);
+      if(!at||Number.isNaN(new Date(at).getTime())){showToast("Wybierz datę i godzinę obserwacji");return;}
+      if(tempRaw!==""&&(!Number.isFinite(temp)||temp< -5||temp>45)){showToast("Temperatura musi być w zakresie od -5 do 45°C");return;}
+      state.fermentationMeasurements=Array.isArray(state.fermentationMeasurements)?state.fermentationMeasurements:[];
+      state.fermentationMeasurements.push({at,progress:progress==="decline"?"decline":Number(progress),structure,temp:tempRaw===""?"":temp});
+      state.fermentationMeasurements.sort((a,b)=>new Date(a.at)-new Date(b.at));await persist();renderPlanner();showToast("Obserwacja zapisana");
+    }
+  });
+  $("timeline").addEventListener("click",async event=>{const button=event.target.closest("[data-log-action]");if(!button)return;const key=button.dataset.logAction;const input=[...$("timeline").querySelectorAll("[data-actual-time]")].find(el=>el.dataset.actualTime===key);if(!input)return;state.plannerLog=state.plannerLog||{};if(state.plannerLog[key])delete state.plannerLog[key];else{if(!input.value){showToast("Wpisz datę i godzinę wykonania");return;}state.plannerLog[key]=input.value;}await persist();renderPlanner();showToast(state.plannerLog[key]?"Etap zapisany":"Potwierdzenie cofnięte");});
   $("profilesList").addEventListener("click",async e=>{const load=e.target.closest("[data-load]"),del=e.target.closest("[data-delete]");try{if(load){const item=(await dbAll("profiles")).find(p=>String(p.id)===load.dataset.load);if(item){Object.assign(state,item.state);syncAuto();persistAndRender();setTab("calculator");showToast("Profil wczytany");}}if(del){await dbDelete("profiles",Number(del.dataset.delete));renderProfiles();showToast("Profil usunięty");}}catch(_){showToast("Błąd pamięci profili");}});
   $("refreshApp").addEventListener("click",refreshApplication);
   $("themeToggle").addEventListener("click",()=>{
