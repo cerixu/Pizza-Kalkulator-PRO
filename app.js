@@ -69,7 +69,7 @@ function autoParameters(){
   const low=Math.max(profile.hMin,style.hydrationMin),high=Math.min(profile.hMax,style.hydrationMax);
   const hydration=low<=high?Math.max(low,Math.min(high,style.hydration)):Math.max(profile.hMin,Math.min(profile.hMax,style.hydration));
   const suggested=yeastSuggestion();
-  return {hydration,salt:style.salt,oil:style.oil,yeast:Number.isFinite(suggested)?suggested:state.yeast};};
+  return {hydration,salt:style.salt,oil:style.oil,yeast:Number.isFinite(suggested)?suggested:state.yeast};
 }
 function syncAuto(){
   if(state.calcMode==="manual")return;
@@ -144,7 +144,7 @@ function paint(){
 function persistAndRender(){syncAuto();schedulePersist();paint();}
 function setParameter(key,value){state[key]=value;if(state.calcMode==="auto")state.calcMode="hybrid";if(state.calcMode==="hybrid")state.autoOverrides[key]=true;persistAndRender();}
 function bindNumber(id,key,{min=0,max=1000000,parameter=false}={}){
-  $(id).addEventListener("input",event=>{const value=num(event.target.value,NaN);if(!Number.isFinite(value)||value<min||value>max)return;if(parameter)setParameter(key,value);else{state[key]=value;syncAuto();schedulePersist();paint();}});
+  $(id).addEventListener("input",event=>{const value=num(event.target.value,NaN);if(!Number.isFinite(value)||value<min||value>max)return;if(parameter)setParameter(key,value);else{state[key]=value;syncAuto();schedulePersist();paint();}if($("bakeAt")?.value)renderPlanner();});
 }
 function setTab(tab){document.querySelectorAll(".tab").forEach(btn=>btn.classList.toggle("active",btn.dataset.tab===tab));document.querySelectorAll(".tab-panel").forEach(panel=>{const active=panel.id===tab;panel.hidden=!active;panel.classList.toggle("active",active);});if(tab==="profiles")renderProfiles();if(tab==="flours")renderFlours();}
 function renderFlours(){
@@ -167,9 +167,12 @@ function copyRecipe(){
   if(sourdough)lines.push("DO ZAKWASU 1:1:2","Zakwas macierzysty: "+grams(r.starterSeed),"Mąka: "+grams(r.starterFlour),"Woda: "+grams(r.starterWater),"Aktywny zakwas: "+grams(r.starterTotal));
   else lines.push("Drożdże "+yeastName[state.yeastType]+": "+grams(r.yeast));
   if(r.oil)lines.push("Oliwa: "+grams(r.oil));lines.push("Masa ciasta: "+grams(r.total));
-  navigator.clipboard?.writeText(lines.join("\n")).then(()=>showToast("Receptura skopiowana")).catch(()=>showToast("Schowek niedostępny"));
+  const value=lines.join("\n");
+  if(navigator.clipboard?.writeText){navigator.clipboard.writeText(value).then(()=>showToast("Receptura skopiowana")).catch(()=>fallbackCopy(value));}
+  else fallbackCopy(value);
 }
-function fallbackCopy(value){try{const field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();const ok=document.execCommand("copy");field.remove();showToast(ok?"Receptura skopiowana":"Schowek niedostępny");}catch(_){showToast("Schowek niedostępny");}}\nfunction exportCSV(){
+function fallbackCopy(value){try{const field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();const ok=document.execCommand("copy");field.remove();showToast(ok?"Receptura skopiowana":"Schowek niedostępny");}catch(_){showToast("Schowek niedostępny");}}
+function exportCSV(){
   const r=compute(),sourdough=state.leaven==="starter",profile=blendProfile(),rows=[["Sekcja","Składnik","Ilość","Jednostka"]];
   profile.blend.forEach(row=>rows.push(["Ciasto",FLOURS[row.type].label,(sourdough?r.doughFlour:r.flour)*row.pct/100,"g"]));
   rows.push(["Ciasto",sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water,"g"],["Ciasto","Sól",r.salt,"g"]);
@@ -205,7 +208,7 @@ function bindEvents(){
   $("leaven").addEventListener("change",e=>{state.leaven=e.target.value;syncAuto();persistAndRender();});
   $("fermentationMode").addEventListener("change",e=>{state.fermentationMode=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();renderPlanner();});
   bindNumber("balls","balls",{min:1,max:500});bindNumber("ballWeight","ballWeight",{min:1,max:5000});bindNumber("flourAmount","flour",{min:1,max:1000000});
-  bindNumber("hydration","hydration",{min:0,max:100,parameter:true});bindNumber("salt","salt",{min:0,max:20,parameter:true});bindNumber("oil","oil",{min:0,max:30,parameter:true});bindNumber("yeast","yeast",{min:0,max:10,parameter:true});bindNumber("starterPct","starterPct",{min:0,max:35});
+  bindNumber("hydration","hydration",{min:0,max:100,parameter:true});bindNumber("salt","salt",{min:0,max:20,parameter:true});bindNumber("oil","oil",{min:0,max:30,parameter:true});bindNumber("yeast","yeast",{min:0,max:10,parameter:true});bindNumber("starterPct","starterPct",{min:0,max:1});
   bindNumber("temp","temp",{min:-5,max:45});bindNumber("hours","hours",{min:0,max:240});bindNumber("roomHours","roomHours",{min:0,max:240});bindNumber("roomTemp","roomTemp",{min:-5,max:45});bindNumber("fridgeHours","fridgeHours",{min:0,max:500});bindNumber("fridgeTemp","fridgeTemp",{min:-5,max:15});
   ["hydration","salt","oil","yeast"].forEach(key=>$(key).addEventListener("input",()=>{if(state.calcMode==="auto")state.calcMode="hybrid";if(state.calcMode==="hybrid")state.autoOverrides[key]=true;}));
   $("hydrationRange").addEventListener("input",e=>{setParameter("hydration",num(e.target.value));});
@@ -215,12 +218,15 @@ function bindEvents(){
   $("flourSearch").addEventListener("input",renderFlours);
   $("bakeAt").addEventListener("input",renderPlanner);
   $("profilesList").addEventListener("click",async e=>{const load=e.target.closest("[data-load]"),del=e.target.closest("[data-delete]");try{if(load){const item=(await dbAll("profiles")).find(p=>String(p.id)===load.dataset.load);if(item){Object.assign(state,item.state);syncAuto();persistAndRender();setTab("calculator");showToast("Profil wczytany");}}if(del){await dbDelete("profiles",Number(del.dataset.delete));renderProfiles();showToast("Profil usunięty");}}catch(_){showToast("Błąd pamięci profili");}});
-  $("themeToggle").addEventListener("click",()=>{document.documentElement.classList.toggle("light");});
+  $("themeToggle").addEventListener("click",()=>{document.documentElement.classList.toggle("dark");});
   window.addEventListener("online",()=>{$("connection").innerHTML="<i></i> Online";});window.addEventListener("offline",()=>{$("connection").innerHTML="<i></i> Offline ready";});
 }
 function initialize(){
   $("style").innerHTML=Object.entries(STYLES).map(([key,s])=>'<option value="'+key+'">'+escapeHTML(s.label)+'</option>').join("");
-  bindEvents();\n  const defaultBake=new Date(Date.now()+48*3600000);\n  $("bakeAt").value=defaultBake.getFullYear()+"-"+String(defaultBake.getMonth()+1).padStart(2,"0")+"-"+String(defaultBake.getDate()).padStart(2,"0")+"T"+String(defaultBake.getHours()).padStart(2,"0")+":"+String(defaultBake.getMinutes()).padStart(2,"0");\n  updateControls();restore().then(()=>{syncAuto();paint();renderPlanner();});renderFlours();
+  bindEvents();
+  const defaultBake=new Date(Date.now()+48*3600000);
+  $("bakeAt").value=defaultBake.getFullYear()+"-"+String(defaultBake.getMonth()+1).padStart(2,"0")+"-"+String(defaultBake.getDate()).padStart(2,"0")+"T"+String(defaultBake.getHours()).padStart(2,"0")+":"+String(defaultBake.getMinutes()).padStart(2,"0");
+  updateControls();restore().then(()=>{syncAuto();paint();renderPlanner();});renderFlours();
   if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}));
   $("appVersion").textContent="ENGINE 1.0.0 · "+Object.keys(FLOURS).length+" MĄK";
   $("connection").innerHTML=navigator.onLine?"<i></i> Online":"<i></i> Offline ready";
