@@ -302,3 +302,28 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 @media(max-width:600px){.planner-summary-grid{grid-template-columns:1fr}.pro-timeline-item{grid-template-columns:84px 28px minmax(0,1fr);gap:8px}.pro-time{font-size:10px}.pro-event-head strong{font-size:12px}.pro-event p{font-size:11px}}
 
 .planner-log-item.is-complete .pro-track span{background:#397a50;border-color:#397a50;color:#fff}.planner-log-item.is-complete .pro-event{border-color:rgba(57,122,80,.35)}.planner-log-controls{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin-top:12px}.planner-log-controls label{display:grid;gap:5px;flex:1 1 190px;color:var(--muted);font-size:11px}.planner-log-controls input{width:100%;min-height:43px;padding:9px 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit}.planner-log-controls button{min-height:43px;padding:9px 13px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface-alt);color:var(--ink);font:inherit;font-size:12px;font-weight:800}.planner-log-saved{margin-top:8px!important;color:#43865a!important;font-size:11px!important;font-weight:800}@media(max-width:600px){.planner-log-controls{align-items:stretch}.planner-log-controls button{width:100%}}
+
+
+/* Fermentation peak estimator */
+.fermentation-curve{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.curve-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.curve-head small{display:block;color:var(--tomato-dark);font-size:10px;font-weight:850;letter-spacing:.12em}
+.curve-head strong{display:block;margin-top:5px;font-size:17px}
+.curve-tag{padding:5px 8px;border:1px solid var(--line-strong);border-radius:6px;color:var(--muted);font-size:9px;font-weight:850}
+.curve-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.curve-stats>div{padding:10px;border-radius:9px;background:var(--surface-alt)}
+.curve-stats small{display:block;color:var(--muted);font-size:10px}
+.curve-stats strong{display:block;margin-top:5px;font-size:12px;font-variant-numeric:tabular-nums}
+.curve-chart{display:block;width:100%;height:auto;overflow:visible}
+.curve-chart text{fill:var(--muted);font:9px system-ui,sans-serif}
+.curve-axis{fill:none;stroke:var(--line-strong);stroke-width:1}
+.curve-area{fill:url(#curveFill)}
+.curve-line{fill:none;stroke:#70ad80;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.curve-marker{stroke-width:1.5;stroke-dasharray:4 4}
+.curve-marker.peak{stroke:#70ad80}.curve-marker.decline{stroke:var(--tomato)}
+.curve-dot{fill:#70ad80;stroke:var(--surface);stroke-width:2}
+.curve-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;color:var(--muted);font-size:10px}
+.curve-legend span{display:flex;align-items:center;gap:6px}
+.curve-legend i{width:8px;height:8px;border-radius:50%}.curve-legend .rise{background:#70ad80}.curve-legend .fall{background:var(--tomato)}
+.dark .fermentation-curve{background:#202822}
+@media(max-width:600px){.fermentation-curve{padding:12px}.curve-head strong{font-size:15px}.curve-stats strong{font-size:11px}.curve-chart text{font-size:10px}}
