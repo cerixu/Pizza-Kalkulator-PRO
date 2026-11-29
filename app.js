@@ -184,7 +184,7 @@ function copyRecipe(){
   if(r.oil)lines.push("Oliwa: "+grams(r.oil));lines.push("Masa ciasta: "+grams(r.total));
   navigator.clipboard?.writeText(lines.join("\n")).then(()=>showToast("Receptura skopiowana")).catch(()=>showToast("Schowek niedostępny"));
 }
-function exportCSV(){
+function fallbackCopy(value){try{const field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();const ok=document.execCommand("copy");field.remove();showToast(ok?"Receptura skopiowana":"Schowek niedostępny");}catch(_){showToast("Schowek niedostępny");}}\nfunction exportCSV(){
   const r=compute(),sourdough=state.leaven==="starter",profile=blendProfile(),rows=[["Sekcja","Składnik","Ilość","Jednostka"]];
   profile.blend.forEach(row=>rows.push(["Ciasto",FLOURS[row.type].label,(sourdough?r.doughFlour:r.flour)*row.pct/100,"g"]));
   rows.push(["Ciasto",sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water,"g"],["Ciasto","Sól",r.salt,"g"]);
@@ -192,7 +192,7 @@ function exportCSV(){
   if(sourdough)rows.push(["Zakwas","Zakwas macierzysty",r.starterSeed,"g"],["Zakwas","Mąka do zakwasu",r.starterFlour,"g"],["Zakwas","Woda do zakwasu",r.starterWater,"g"]);
   else rows.push(["Ciasto","Drożdże",r.yeast,"g"]);
   const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(";")).join("\r\n");
-  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="pizza-receptura.csv";a.click();URL.revokeObjectURL(url);
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="pizza-receptura.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function renderPlanner(){
   const bake=new Date($("bakeAt").value);if(Number.isNaN(bake.getTime())){$("timeline").innerHTML='<p class="empty-state">Wybierz datę i godzinę wypieku.</p>';$("fermentStart").value="";return;}
@@ -235,7 +235,7 @@ function bindEvents(){
 }
 function initialize(){
   $("style").innerHTML=Object.entries(STYLES).map(([key,s])=>'<option value="'+key+'">'+escapeHTML(s.label)+'</option>').join("");
-  bindEvents();updateControls();restore().then(()=>{syncAuto();paint();});renderFlours();
+  bindEvents();\n  const defaultBake=new Date(Date.now()+48*3600000);\n  $("bakeAt").value=defaultBake.getFullYear()+"-"+String(defaultBake.getMonth()+1).padStart(2,"0")+"-"+String(defaultBake.getDate()).padStart(2,"0")+"T"+String(defaultBake.getHours()).padStart(2,"0")+":"+String(defaultBake.getMinutes()).padStart(2,"0");\n  updateControls();restore().then(()=>{syncAuto();paint();renderPlanner();});renderFlours();
   if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}));
   $("appVersion").textContent="ENGINE 1.0.0 · "+Object.keys(FLOURS).length+" MĄK";
   $("connection").innerHTML=navigator.onLine?"<i></i> Online":"<i></i> Offline ready";
