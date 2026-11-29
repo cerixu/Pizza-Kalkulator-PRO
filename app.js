@@ -163,7 +163,7 @@ async function saveProfile(){
 }
 function copyRecipe(){
   const r=compute(),sourdough=state.leaven==="starter",profile=blendProfile(),flour=doughFlour=>profile.blend.map(row=>FLOURS[row.type].label+": "+grams(doughFlour*row.pct/100)).join("\n");
-  const lines=["PIZZA KALKULATOR PRO",STYLES[state.style].label,"Hydracja: "+state.hydration+"% · Sól: "+state.salt+"% · Oliwa: "+state.oil+"%","Mąka łącznie: "+grams(r.flour),"Woda łącznie: "+grams(r.water),"", "DO CIASTA",flour(sourdough?r.doughFlour:r.flour),"Woda: "+grams(sourdough?r.doughWater:r.water),"Sól: "+grams(r.salt)];
+  const lines=["PIZZA ENGINE PRO",STYLES[state.style].label,"Hydracja: "+state.hydration+"% · Sól: "+state.salt+"% · Oliwa: "+state.oil+"%","Mąka łącznie: "+grams(r.flour),"Woda łącznie: "+grams(r.water),"", "DO CIASTA",flour(sourdough?r.doughFlour:r.flour),"Woda: "+grams(sourdough?r.doughWater:r.water),"Sól: "+grams(r.salt)];
   if(sourdough)lines.push("DO ZAKWASU 1:1:2","Zakwas macierzysty: "+grams(r.starterSeed),"Mąka: "+grams(r.starterFlour),"Woda: "+grams(r.starterWater),"Aktywny zakwas: "+grams(r.starterTotal));
   else lines.push("Drożdże "+yeastName[state.yeastType]+": "+grams(r.yeast));
   if(r.oil)lines.push("Oliwa: "+grams(r.oil));lines.push("Masa ciasta: "+grams(r.total));
