@@ -429,21 +429,35 @@ function bindEvents(){
       state.fermentationMeasurements.sort((a,b)=>new Date(a.at)-new Date(b.at));await persist();renderPlanner();showToast("Obserwacja zapisana");
     }
   });
+  const savePlannedTime=async(key,input)=>{
+    if(!input?.value||Number.isNaN(new Date(input.value).getTime())){showToast("Wybierz prawidłową datę i godzinę");return false;}
+    if(key==="bake")$("bakeAt").value=input.value;
+    else{state.plannerTimes=state.plannerTimes||{};state.plannerTimes[key]=input.value;}
+    await persist();return true;
+  };
+  $("timeline").addEventListener("change",async event=>{
+    const input=event.target.closest("[data-plan-time]");
+    if(!input)return;
+    const saved=await savePlannedTime(input.dataset.planTime,input);
+    if(saved){renderPlanner();showToast("Planowany termin zapisany");}
+  });
   $("timeline").addEventListener("click",async event=>{
     const planButton=event.target.closest("[data-plan-action]");
     if(planButton){
       const key=planButton.dataset.planAction;
       const input=[...$("timeline").querySelectorAll("[data-plan-time]")].find(el=>el.dataset.planTime===key);
-      if(!input?.value||Number.isNaN(new Date(input.value).getTime())){showToast("Wybierz prawidłową datę i godzinę");return;}
-      if(key==="bake")$("bakeAt").value=input.value;
-      else{state.plannerTimes=state.plannerTimes||{};state.plannerTimes[key]=input.value;}
-      await persist();renderPlanner();showToast(key==="bake"?"Termin wypieku zapisany":"Termin etapu zapisany");return;
+      const saved=await savePlannedTime(key,input);
+      if(!saved)return;
+      renderPlanner();showToast(key==="bake"?"Termin wypieku zapisany":"Termin etapu zapisany");return;
     }
     const button=event.target.closest("[data-log-action]");
     if(!button)return;
     const key=button.dataset.logAction;state.plannerLog=state.plannerLog||{};
     if(button.dataset.logUndo){delete state.plannerLog[key];await persist();renderPlanner();showToast("Cofnięto wykonanie");return;}
-    state.plannerLog[key]=localDateTimeValue(new Date());await persist();renderPlanner();showToast("Etap oznaczony jako wykonany");
+    const article=button.closest(".planner-log-item");
+    const plannedInput=article?.querySelector("[data-plan-time]");
+    if(plannedInput?.value){const saved=await savePlannedTime(key,plannedInput);if(!saved)return;}
+    state.plannerLog[key]=localDateTimeValue(new Date());await persist();renderPlanner();showToast("Etap oznaczony jako wykonany — planowany termin pozostaje zapisany");
   });
   $("profilesList").addEventListener("click",async e=>{const load=e.target.closest("[data-load]"),del=e.target.closest("[data-delete]");try{if(load){const item=(await dbAll("profiles")).find(p=>String(p.id)===load.dataset.load);if(item){Object.assign(state,item.state);syncAuto();persistAndRender();setTab("calculator");showToast("Profil wczytany");}}if(del){await dbDelete("profiles",Number(del.dataset.delete));renderProfiles();showToast("Profil usunięty");}}catch(_){showToast("Błąd pamięci profili");}});
   $("refreshApp").addEventListener("click",refreshApplication);
