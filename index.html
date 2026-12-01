@@ -34,9 +34,9 @@
     <main id="main" tabindex="-1">
       <section class="hero">
         <div>
-          <p class="eyebrow">PIZZA ENGINEERING / STUDIO 01</p>
-          <h1>Nie zgaduj.<br><em>Policz ciasto.</em></h1>
-          <p class="hero-copy">Profesjonalny warsztat do projektowania ciasta: od profilu mąki po moment wypieku. Każdy gram ma swoje miejsce.</p>
+          <p class="eyebrow">TWÓJ PLAN NA DOMOWĄ PIZZĘ</p>
+          <h1>Dobre ciasto.<br><em>Bez zgadywania.</em></h1>
+          <p class="hero-copy">Ustaw porcje i termin wypieku. Dostaniesz prostą recepturę oraz plan krok po kroku.</p>
         </div>
         <div class="hero-stamp"><span>100<span class="stamp-unit">%</span></span><small>BAKER'S<br>FORMULA</small></div>
       </section>
@@ -76,9 +76,11 @@
                 <button type="button" data-blend="auto" class="selected">Dobór automatyczny</button>
                 <button type="button" data-blend="manual">Własna mieszanka</button>
               </div>
-              <div id="blendRows" class="blend-rows"></div>
-              <button id="addFlour" class="text-button" type="button" hidden>＋ Dodaj kolejną mąkę</button>
-              <p id="blendHint" class="helper"></p>
+              <details class="simple-advanced"><summary>Ustaw własną mieszankę mąk</summary>
+                <div id="blendRows" class="blend-rows"></div>
+                <button id="addFlour" class="text-button" type="button" hidden>＋ Dodaj kolejną mąkę</button>
+                <p id="blendHint" class="helper"></p>
+              </details>
             </section>
 
             <section class="panel">
@@ -151,8 +153,8 @@
             <label class="field"><span>Planowany wypiek</span><input id="bakeAt" type="datetime-local"></label>
             <label class="field"><span>Start przygotowań</span><input id="fermentStart" type="datetime-local" readonly></label>
           </div>
-          <div class="planner-settings">
-            <div class="section-heading"><div><p class="eyebrow">USTAWIENIA CZASU</p><h3>Ile czasu zajmują Ci etapy?</h3></div></div>
+          <details class="planner-settings">
+            <summary>Ustawienia czasu — opcjonalne</summary>
             <div class="field-grid three">
               <label class="field"><span>Ile godzin wcześniej robisz zakwas? <small>h</small></span><input id="starterMatureHours" type="text" inputmode="decimal" value="6"></label>
               <label class="field"><span>Ile minut odpoczywa mąka z wodą? <small>0 = pomiń</small></span><input id="autolyseHours" type="text" inputmode="decimal" value="30"></label>
@@ -161,7 +163,7 @@
               <label class="field"><span>Ile razy składasz ciasto? <small>razy</small></span><input id="foldCount" type="text" inputmode="numeric" value="2"></label>
               <label class="field"><span>Co ile minut robisz kolejne składanie? <small>min</small></span><input id="foldInterval" type="text" inputmode="decimal" value="20"></label>
             </div>
-          </div>
+          </details>
           <div id="plannerSummary"></div>
           <div id="timeline" class="timeline"></div>
         </div>
@@ -188,3 +190,4 @@
   <script type="module" src="./app.js"></script>
 </body>
 </html>
+

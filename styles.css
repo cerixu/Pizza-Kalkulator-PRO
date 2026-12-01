@@ -354,6 +354,81 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .planner-custom-time{flex:1 1 100%;font-size:11px;color:var(--muted)}
 .planner-custom-time button{margin-top:7px;min-height:38px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-alt);color:var(--ink);font:inherit;font-weight:750}
 .planner-log-saved{margin:8px 0!important;color:#70ad80!important;font-size:12px!important;font-weight:800}
+
+/* Clear, calm interface refresh */
+:root{--paper:#f7f5ef;--surface:#fffefa;--surface-alt:#f4f1e8;--ink:#222820;--muted:#697166;--line:#e4e0d5;--line-strong:#c9c4b8;--tomato:#c94c32;--tomato-dark:#9e3824;--green:#466b4d;--green-soft:#eaf1e7;--shadow:0 10px 28px rgba(37,43,34,.06);--radius:20px}
+body{background:var(--paper)}
+.app-shell{max-width:1180px;padding-left:clamp(16px,4vw,48px);padding-right:clamp(16px,4vw,48px)}
+.topbar{height:68px}
+.brand-mark{border-radius:14px;background:#d45a3d}
+.hero{padding:34px 0 26px}
+.hero h1{font-size:clamp(36px,5vw,58px);letter-spacing:-.045em}
+.tabs{position:sticky;top:0;z-index:10;padding:8px 0;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(12px);border-bottom-color:var(--line)}
+.tab{border-radius:999px;padding:11px 17px}
+.tab.active{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.panel,.result-panel,.result-panel.panel,.fermentation-curve{border-radius:20px;box-shadow:var(--shadow)}
+.panel{padding:clamp(18px,3vw,26px)}
+.field input,.field select,.search-field input{min-height:48px;border-radius:12px;background:var(--surface)}
+.button-primary,.button-secondary,.tab,.refresh-button,.icon-button{min-height:44px}
+.planner-panel>.section-heading h2{font-size:clamp(26px,4vw,38px)}
+.planner-panel>.field-grid{max-width:680px}
+.planner-settings{padding:0 16px;margin:16px 0;border-radius:14px}
+.planner-settings>summary{padding:15px 2px;color:var(--ink);font-weight:750;cursor:pointer}
+.planner-settings[open]{padding-bottom:16px}
+.simple-advanced{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.simple-advanced>summary{padding:5px 0;color:var(--muted);font-size:12px;font-weight:750;cursor:pointer}
+.fermentation-curve{margin:18px 0;padding:clamp(16px,3vw,24px);background:var(--surface)}
+.fermentation-redesign .curve-head strong{font-size:clamp(20px,3vw,27px)}
+.ferment-intro{margin:10px 0;color:var(--muted);font-size:14px;line-height:1.55}
+.curve-chart{min-height:210px;margin:6px 0}
+.curve-chart text{font-size:10px}
+.curve-grid-time{stroke-dasharray:2 6;opacity:.65}
+.curve-line{stroke:#56815d;stroke-width:3.5}
+.curve-dot{fill:#56815d}
+.curve-fit{stroke:#d18142;stroke-width:3.5;stroke-dasharray:7 5}
+.curve-target{stroke:#c94c32;stroke-width:2}
+.ferment-next{padding:16px;border-radius:15px}
+.ferment-next small{color:var(--green)}
+.ferment-next strong{font-size:15px}
+.ferment-capture{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface-alt)}
+.ferment-capture>strong{display:block;margin-bottom:12px;font-size:18px}
+.ferment-capture>small{display:block;margin-top:12px;color:var(--muted);line-height:1.5}
+.ferment-phase-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.ferment-phase-pick button{min-height:43px;padding:8px;border:1px solid var(--line-strong);border-radius:11px;background:var(--surface);color:var(--ink);font-weight:700}
+.ferment-phase-pick button.selected{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.ferment-level-pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ferment-level-pick button{display:grid;place-items:center;gap:4px;min-height:76px;padding:9px 5px;border:1px solid var(--line-strong);border-radius:13px;background:var(--surface);color:var(--ink);transition:transform .12s,border-color .12s,background .12s}
+.ferment-level-pick button:active{transform:scale(.97)}
+.ferment-level-pick button:hover{border-color:var(--green);background:var(--green-soft)}
+.ferment-level-pick button strong{font-size:19px;color:var(--green)}
+.ferment-level-pick button span{font-size:11px;font-weight:700}
+.ferment-target{max-width:420px;margin:16px 0}
+.ferment-more{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.ferment-more>summary{cursor:pointer;color:var(--muted);font-weight:700;padding:5px 0}
+.ferment-more .curve-stats{margin-top:12px}
+.ferment-observations{gap:8px}
+.ferment-observation{border-radius:12px;background:var(--surface)}
+.ferment-observation button{min-height:40px}
+.dark{--paper:#171c18;--surface:#222923;--surface-alt:#292f29;--ink:#f6f4ec;--muted:#bdc4b8;--line:#3a443b;--line-strong:#536052;--tomato:#ff9275;--tomato-dark:#ffad95;--green:#a4d5a5;--green-soft:#2c3b2e;--amber-soft:#3b3020;--shadow:0 12px 32px rgba(0,0,0,.2)}
+.dark .fermentation-curve,.dark .ferment-capture{background:var(--surface-alt);border-color:var(--line)}
+.dark .ferment-next{background:var(--green-soft);border-color:#526b52}
+.dark .curve-line,.dark .curve-dot{stroke:#a4d5a5;fill:#a4d5a5}
+.dark .curve-fit{stroke:#ffc079}
+.dark .curve-target{stroke:#ff9275}
+.dark .tab.active{background:#e8e9de;color:#1c211d;border-color:#e8e9de}
+@media(max-width:600px){
+ .app-shell{padding-left:14px;padding-right:14px}
+ .topbar{height:58px}.brand-mark{width:37px;height:37px}
+ .hero{padding:22px 0 18px}.hero h1{font-size:36px}.hero-copy{font-size:12px;max-width:275px}
+ .tabs{margin:0 -14px;padding:8px 14px;gap:6px}.tab{padding:9px 13px;font-size:12px}
+ .fermentation-redesign .curve-chart{min-height:170px}
+ .ferment-level-pick{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .ferment-level-pick button{min-height:66px}
+ .ferment-level-pick button strong{font-size:17px}
+ .ferment-level-pick button span{font-size:10px}
+ .ferment-capture{padding:13px}
+ .curve-legend{gap:10px}
+}
 @media(max-width:600px){.curve-chart{width:100%}.curve-chart text{font-size:11px}.planner-log-controls>button{width:100%}}
 
 .planner-schedule-details{flex:1 1 100%;border:1px solid var(--line);border-radius:9px;padding:0 10px 10px;background:var(--surface-alt)}
@@ -388,3 +463,4 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ferment-how li{padding-left:3px;font-size:12px;line-height:1.5;color:var(--ink)}
 .ferment-how li b{font-weight:850}
 .ferment-how p{margin:10px 0 0;font-size:11px;line-height:1.5;color:var(--muted)}
+

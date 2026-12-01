@@ -278,7 +278,9 @@ function localDateTimeValue(d){const p=n=>String(n).padStart(2,"0");return d.get
 function renderFermentationCalibration(bulkStart,bake,date){
  const holder=$("fermentationCalibration");if(!holder)return;
  const raw=Array.isArray(state.fermentationMeasurements)?state.fermentationMeasurements:[];
- const result=analyzeFermentation(raw,state.fermentationTargetPct);
+ const history=analyzeFermentation(raw,state.fermentationTargetPct);
+ const currentPhase=state.fermentationPhaseDraft||history.allObservations.at(-1)?.phase||"room";
+ const result=analyzeFermentation(raw.filter(p=>p.phase===currentPhase),state.fermentationTargetPct);
  const target=result.target;
  const fmtDate=value=>date(new Date(value));
  const targetLabel=result.targetEstimate.status==="forecast"&&result.targetAt
@@ -308,12 +310,13 @@ function renderFermentationCalibration(bulkStart,bake,date){
  const instructions=isLievito
    ?'<div class="ferment-how"><strong>Co robić przy Molino Grassi — krok po kroku</strong><ol><li><b>Po mieszaniu:</b> odłóż małą próbkę z tej samej partii. Zaznacz poziom startowy. Etap: pokój / blat, wzrost 0%.</li><li><b>Po 30 min w dzieży:</b> oceń próbkę i zapisz wzrost.</li><li><b>Po 30–60 min na blacie:</b> zapisz kolejny wzrost, zanim podzielisz i zaokrąglisz ciasto.</li><li><b>Przy włożeniu kulek do lodówki:</b> zmień etap na „Lodówka” i rozpocznij serię od 0% dla tego etapu.</li><li><b>W lodówce:</b> sprawdź próbkę przy wkładaniu oraz po 12, 24, 36 i 48 godzinach. Wybierz wzrost z listy — bez miarki i bez temperatury, jeśli jej nie znasz.</li><li><b>Przed wypiekiem:</b> oceń strukturę. Plateau oznacza, że wzrost wyhamował; „Opada” oznacza, że szczyt najpewniej minął.</li></ol><p>Prognozę dla 48 godzin w lodówce budujemy z serii lodówkowej, a nie mieszamy jej z pomiarami z blatu.</p></div>'
    :'<div class="ferment-how"><strong>Jak prowadzić pomiary</strong><ol><li>Zaznacz poziom startowy tej samej próbki.</li><li>Przy każdej kontroli wybierz wzrost z listy.</li><li>Po zmianie warunków wybierz nowy etap.</li><li>Po minimum 5 obserwacjach w jednym etapie pojawi się prognoza.</li></ol></div>';
- const graphPoints=result.allObservations.filter(p=>Number.isFinite(p.progress));
- // Focus the plot on this series; the planner window can flatten it across days.
- const minTime=graphPoints.length?graphPoints[0].at:(new Date()).getTime();
+ const graphPoints=result.observations.filter(p=>Number.isFinite(p.progress));
+ // Keep the plot focused on this measurement series; the planner's full bake
+ // window can otherwise flatten a useful curve across several days.
+ const minTime=graphPoints.length>1?graphPoints[0].at:graphPoints.length===1?graphPoints[0].at-3*3600000:(new Date()).getTime();
  const projectedTimes=[...graphPoints.map(p=>p.at),...(result.curve||[]).map(p=>p.at),result.targetAt,result.plateauAt].filter(Number.isFinite);
  const naturalMax=projectedTimes.length?Math.max(...projectedTimes):minTime+6*3600000;
- const maxTime=Math.max(minTime+6*3600000,naturalMax);
+ const maxTime=Math.max(minTime+6*3600000,naturalMax+Math.max(3600000,(naturalMax-minTime)*.12));
  const span=maxTime-minTime;
  const maxRise=Math.max(100,target,...graphPoints.map(p=>p.progress),...(result.curve||[]).map(p=>p.progress));
  const yMax=Math.min(300,Math.max(100,Math.ceil(maxRise/25)*25));
@@ -324,45 +327,31 @@ function renderFermentationCalibration(bulkStart,bake,date){
  for(let v=0;v<=yMax;v+=25)chart+='<line x1="58" y1="'+y(v)+'" x2="600" y2="'+y(v)+'" class="curve-grid"/><text x="50" y="'+(y(v)+3)+'" text-anchor="end">+'+v+'%</text>';
  for(let i=0;i<4;i++){const t=minTime+span*i/3;const px=x(t);chart+='<line x1="'+px+'" y1="40" x2="'+px+'" y2="198" class="curve-grid curve-grid-time"/><text x="'+px+'" y="220" text-anchor="'+(i===0?"start":i===3?"end":"middle")+'">'+escapeHTML(tickLabel(t))+'</text>';}
  chart+='<path d="M58 40V198H600" class="curve-axis"/><text x="58" y="237">CZAS POMIARU</text>';
+  if(!graphPoints.length)chart+='<text x="329" y="116" text-anchor="middle" class="curve-empty">Dodaj pierwszy pomiar, a tu pojawi się wykres</text>';
  if(result.curve.length)chart+='<polyline points="'+result.curve.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="curve-fit"/>';
- result.segments.forEach((segment,index)=>{
-   const plotted=segment.filter(p=>Number.isFinite(p.progress));
-   if(!plotted.length)return;
-   chart+='<polyline points="'+plotted.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="'+(index===result.segments.length-1?"curve-line":"curve-prior")+'"/>';
-   plotted.forEach(p=>chart+='<circle cx="'+x(p.at)+'" cy="'+y(p.progress)+'" r="5" class="curve-dot"/>');
- });
- chart+='<line x1="52" y1="'+y(target)+'" x2="600" y2="'+y(target)+'" class="curve-target"/><text x="595" y="'+(y(target)-5)+'" text-anchor="end" class="curve-note">CEL +'+target+'%</text>';
+  if(graphPoints.length>1)chart+='<polyline points="'+graphPoints.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="curve-line"/>';
+  graphPoints.forEach(p=>chart+='<circle cx="'+x(p.at)+'" cy="'+y(p.progress)+'" r="6" class="curve-dot"/>');
+  chart+='<line x1="58" y1="'+y(target)+'" x2="600" y2="'+y(target)+'" class="curve-target"/><text x="595" y="'+(y(target)-5)+'" text-anchor="end" class="curve-note">CEL +'+target+'%</text>';
  if(result.targetAt&&["forecast","estimated"].includes(result.targetEstimate.status)){const px=x(result.targetAt);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker target-marker"/>';}
  if(result.observedPeak){const px=x(result.observedPeak.to);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker decline"/>';}
  chart+='</svg>';
- const phaseName={room:"Pokój / blat",fridge:"Lodówka",tempering:"Temperowanie przed wypiekiem",unknown:"Warunki nieoznaczone"};
- const rows=result.allObservations.map((p,index)=>{
+ const phaseName={room:"Blat",fridge:"Lodówka",tempering:"Przed wypiekiem",unknown:"Nieustawiony etap"};
+ const rows=history.allObservations.map((p,index)=>{
    const progress=p.progress==="plateau"?"plateau wzrostu":p.progress==="decline"?"opadanie":(Number(p.progress)>=0?"+":"")+fmt(Number(p.progress),0)+"% wzrostu";
    const structure=({firm:"zwarte",elastic:"sprężyste",loose:"luźne, zachowuje kształt",falling:"opada / zapada się"}[p.structure]||"struktura nieoceniona");
    const temp=p.temp!==null&&Number.isFinite(p.temp)?" · "+fmt(p.temp,1)+"°C":" · bez temperatury";
    return '<div class="ferment-observation"><span><strong>'+new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(p.at))+'</strong><small>'+escapeHTML(progress)+' · '+escapeHTML(structure)+' · '+escapeHTML(phaseName[p.phase]||phaseName.unknown)+temp+'</small></span><button type="button" data-remove-measurement="'+index+'">Usuń</button></div>';
  }).join("");
  const reason=result.reason;
- holder.innerHTML='<section class="fermentation-curve calibration-card">'
-  +'<div class="curve-head"><div><small>MONITOR FERMENTACJI · MODEL EMPIRYCZNY</small><strong>Krzywa wzrostu tej partii</strong></div><span class="curve-tag">'+result.observations.length+' POM.</span></div>'
+ holder.innerHTML='<section class="fermentation-curve calibration-card fermentation-redesign">'
+  +'<div class="curve-head"><div><small>FERMENTACJA · TWOJA PARTIA</small><strong>Jak rośnie ciasto</strong></div><span class="curve-tag">'+result.observations.length+' / 5</span></div>'
+  +'<p class="ferment-intro">Zaznaczaj wzrost tej samej próbki. Wykres odświeży się od razu po dotknięciu poziomu.</p>'
   +chart
-  +'<div class="curve-legend"><span><i class="rise"></i>Twoje pomiary</span><span><i class="fit-key"></i>Prognoza modelu</span><span><i class="target-key"></i>Wybrany próg</span></div>'
+  +'<div class="curve-legend"><span><i class="rise"></i>Twoje pomiary</span><span><i class="fit-key"></i>Szacowany wzrost</span><span><i class="target-key"></i>Twój cel</span></div>'
   +'<div class="ferment-next"><small>CO TERAZ ZROBIĆ</small><strong>'+escapeHTML(nextAction)+'</strong><span>'+activeCount+'/5 obserwacji w aktualnym etapie</span></div>'
-  +instructions
-  +'<div class="curve-stats"><div><small>Osiągnięcie wybranego wzrostu</small><strong>'+escapeHTML(targetLabel)+'</strong></div><div><small>Przewidywane wypłaszczenie</small><strong>'+escapeHTML(plateauLabel)+'</strong></div><div><small>Opadanie / szczyt</small><strong>'+escapeHTML(peakLabel)+'</strong></div><div><small>Dopasowanie krzywej</small><strong>'+escapeHTML(result.confidence)+' · '+escapeHTML(fitLabel)+'</strong></div><div><small>Temperatura bieżącej serii</small><strong>'+escapeHTML(tempLabel)+'</strong></div></div>'
-  +'<p class="planner-note">'+escapeHTML(reason)+'</p>'
-  +'<div class="ferment-measure-form">'
-  +'<label class="field"><span>Wzrost względem poziomu startowego</span><select id="measurementProgress"><option value="0">0% · poziom początkowy</option><option value="25">+25% · lekki wzrost</option><option value="50">+50% · wyraźny wzrost</option><option value="75">+75% · mocno napuszone</option><option value="100">+100% · około 2× wysokości</option><option value="150">+150% · około 2,5× wysokości</option><option value="plateau">Plateau · bez dalszego wzrostu</option><option value="decline">Opada · szczyt prawdopodobnie minął</option></select></label>'
-  +'<label class="field"><span>Warunki próbki</span><select id="measurementPhase"><option value="room">Pokój / blat</option><option value="fridge">Lodówka</option><option value="tempering">Temperowanie przed wypiekiem</option></select></label>'
-  +'<label class="field"><span>Temperatura samego ciasta <small>°C · opcjonalnie</small></span><input id="measurementTemp" type="text" inputmode="decimal" placeholder="np. 4,5"></label>'
-  +'<label class="field"><span>Docelowy wzrost do prognozy</span><select id="fermentationTargetPct"><option value="50" '+(target===50?"selected":"")+'>+50%</option><option value="75" '+(target===75?"selected":"")+'>+75%</option><option value="100" '+(target===100?"selected":"")+'>+100%</option><option value="150" '+(target===150?"selected":"")+'>+150%</option></select></label>'
-  +'<label class="field"><span>Stan struktury</span><select id="measurementStructure"><option value="firm">Zwarte</option><option value="elastic" selected>Sprężyste</option><option value="loose">Luźne, ale trzyma kształt</option><option value="falling">Opada / zapada się</option></select></label>'
-  +'<details class="measurement-time"><summary>Wpisz inną datę i godzinę pomiaru</summary><input id="measurementAt" type="datetime-local" value="'+localDateTimeValue(new Date())+'"></details>'
-  +'<button type="button" id="saveFermentationMeasurement" class="button-primary">＋ Zapisz obserwację</button>'
-  +'<button type="button" id="resetFermentationSeries" class="button-secondary">Wyczyść pomiary / nowa partia</button>'
-  +'</div>'
-  +'<div class="ferment-observations">'+(rows||'<p class="planner-note">Brak pomiarów. Oznacz poziom startowy gumką lub kreską na prostym pojemniku, a potem wybieraj przyrost względem tej samej linii.</p>')+'</div>'
-  +'<p class="planner-note">Bez miarki: przed fermentacją zaznacz poziom startowy gumką lub kreską na pojemniku o prostych ściankach. Oceniaj wzrost zawsze względem tej samej linii i tej samej próbki. Procenty są szacunkową skalą wizualną, nie pomiarem laboratoryjnym. Zmiana etapu (pokój / lodówka / temperowanie) rozpoczyna osobną serię, a temperatura pomaga ją opisać. Model Gompertza wymaga co najmniej 5 obserwacji i pokazuje przebieg wzrostu oraz przewidywany próg — nie uznaje automatycznie podwojenia wysokości za uniwersalny moment wypieku. O gotowości decydują także struktura, napięcie i podatność ciasta.</p>'
+  +'<div class="ferment-capture"><strong>Jak wygląda próbka teraz?</strong><div class="ferment-phase-pick" role="group" aria-label="Etap fermentacji">'+[['room','Blat'],['fridge','Lodówka'],['tempering','Przed wypiekiem']].map(([key,label])=>'<button type="button" data-ferment-phase="'+key+'" class="'+(currentPhase===key?'selected':'')+'">'+label+'</button>').join('')+'</div><div class="ferment-level-pick" role="group" aria-label="Wybierz poziom wzrostu">'+[['0','0%','Start'],['25','+25%','Mały'],['50','+50%','Wyraźny'],['75','+75%','Duży'],['100','+100%','Podwojony'],['plateau','—','Bez zmian'],['decline','↓','Opada']].map(([value,amount,label])=>'<button type="button" data-measure-progress="'+value+'"><strong>'+amount+'</strong><span>'+label+'</span></button>').join('')+'</div><small>Porównuj zawsze z zaznaczoną linią startową.</small></div>'
+  +'<label class="field ferment-target"><span>Kiedy pokazać prognozę?</span><select id="fermentationTargetPct"><option value="50" '+(target===50?"selected":"")+'>Przy +50% wzrostu</option><option value="75" '+(target===75?"selected":"")+'>Przy +75% wzrostu</option><option value="100" '+(target===100?"selected":"")+'>Przy podwojeniu próbki</option><option value="150" '+(target===150?"selected":"")+'>Przy +150% wzrostu</option></select></label>'
+  +'<details class="ferment-more"><summary>Szczegóły prognozy i wszystkie pomiary</summary><div class="curve-stats"><div><small>Wybrany próg</small><strong>'+escapeHTML(targetLabel)+'</strong></div><div><small>Wypłaszczenie</small><strong>'+escapeHTML(plateauLabel)+'</strong></div><div><small>Szczyt / opadanie</small><strong>'+escapeHTML(peakLabel)+'</strong></div><div><small>Dopasowanie</small><strong>'+escapeHTML(result.confidence)+' · '+escapeHTML(fitLabel)+'</strong></div><div><small>Temperatura serii</small><strong>'+escapeHTML(tempLabel)+'</strong></div></div><p class="planner-note">'+escapeHTML(reason)+'</p>'+instructions+'<details class="measurement-time"><summary>Zmień datę ostatniego pomiaru</summary><input id="measurementAt" type="datetime-local" value="'+localDateTimeValue(new Date())+'"></details><button type="button" id="resetFermentationSeries" class="button-secondary">Usuń wszystkie pomiary</button><div class="ferment-observations">'+(rows||'<p class="planner-note">Brak pomiarów.</p>')+'</div></details>'
   +'</section>';
 }
 function renderPlanner(){
@@ -450,7 +439,7 @@ function renderPlanner(){
  });
  const feed=sourdough?'<div class="planner-dose"><strong>Zakwas do przygotowania</strong><span>Macierzysty: '+grams(r.starterSeed,2)+' · Mąka: '+grams(r.starterFlour,2)+' · Woda: '+grams(r.starterWater,2)+' · Gotowy: '+grams(r.starterTotal,2)+'</span></div>':lievito?'<div class="planner-dose"><strong>Suchy preparat do dzieży</strong><span>Molino Grassi Lievito Madre: '+grams(r.lievitoGrams)+' · '+fmt(state.lievitoPct,2)+'% mąki · wymieszać na sucho z mąką</span></div>':"";
  const doughWater=sourdough?r.doughWater:r.water;
- $("plannerSummary").innerHTML='<div class="planner-summary-grid"><div><small>Start pracy</small><strong>'+date(first)+'</strong></div><div><small>Wypiek</small><strong>'+date(bake)+'</strong></div><div><small>Łączny czas procesu</small><strong>'+fmt((bake-first)/3600000,1)+' h</strong></div></div>'+feed+'<div id="fermentationCalibration"></div><p class="planner-note">Ilości wody w dolewce są częścią całkowitej wody z receptury. '+(lievito?'Suchy Lievito Madre miesza się z mąką — bez osobnej autolizy i bez przygotowania zaczynu. ':sourdough?'Woda z aktywnego zakwasu jest rozliczona osobno. ':'')+'Czasy są planem roboczym — o gotowości decyduje stan ciasta.</p>';
+ $("plannerSummary").innerHTML='<div id="fermentationCalibration"></div><div class="planner-summary-grid"><div><small>Start pracy</small><strong>'+date(first)+'</strong></div><div><small>Wypiek</small><strong>'+date(bake)+'</strong></div><div><small>Łączny czas procesu</small><strong>'+fmt((bake-first)/3600000,1)+' h</strong></div></div>'+feed+'<p class="planner-note">Ilości wody w dolewce są częścią całkowitej wody z receptury. '+(lievito?'Suchy Lievito Madre miesza się z mąką — bez osobnej autolizy i bez przygotowania zaczynu. ':sourdough?'Woda z aktywnego zakwasu jest rozliczona osobno. ':'')+'Czasy są planem roboczym — o gotowości decyduje stan ciasta.</p>';
  renderFermentationCalibration(bulkStart,bake,date);
 }
 let appRegistration=null;
@@ -486,7 +475,7 @@ async function refreshApplication(){
 }
 function bindEvents(){
   document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.tab)));
-  document.querySelectorAll("[data-blend]").forEach(btn=>btn.addEventListener("click",()=>{state.blendMode=btn.dataset.blend;if(state.blendMode==="manual")state.blend=normalizedBlend().map(({type,pct})=>({type,parts:pct}));persistAndRender();}));
+  document.querySelectorAll("[data-blend]").forEach(btn=>btn.addEventListener("click",()=>{state.blendMode=btn.dataset.blend;if(state.blendMode==="manual")state.blend=normalizedBlend().map(({type,pct})=>({type,parts:pct}));const advanced=document.querySelector(".simple-advanced");if(advanced)advanced.open=state.blendMode==="manual";persistAndRender();}));
   $("style").addEventListener("change",async e=>{const selected=e.target.value;if(selected==="prego"){try{const saved=await dbGet("settings","pregoStyleProfile");if(saved?.value)Object.assign(state,structuredClone(saved.value));else applyPregoDefaults(state);}catch(_){state.style="prego";}state.style="prego";}else state.style=selected;state.autoOverrides=state.autoOverrides||{};syncAuto();persistAndRender();});
   $("calcModeInput").addEventListener("change",e=>{state.mode=e.target.value;persistAndRender();});
   $("mode").addEventListener("change",e=>{state.calcMode=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();});
@@ -504,26 +493,22 @@ function bindEvents(){
   $("flourSearch").addEventListener("input",renderFlours);
   $("bakeAt").addEventListener("input",renderPlanner);
  $("plannerSummary").addEventListener("click",async event=>{
+    const phaseButton=event.target.closest("[data-ferment-phase]");
+    if(phaseButton){state.fermentationPhaseDraft=phaseButton.dataset.fermentPhase;await persist();renderPlanner();return;}
+    const levelButton=event.target.closest("[data-measure-progress]");
+    if(levelButton){
+      const progressValue=levelButton.dataset.measureProgress;
+      const at=new Date();
+      state.fermentationPhaseDraft=state.fermentationPhaseDraft||state.fermentationMeasurements.at(-1)?.phase||"room";
+      state.fermentationMeasurements=Array.isArray(state.fermentationMeasurements)?state.fermentationMeasurements:[];
+      state.fermentationMeasurements.push({method:"visual",at:at.toISOString(),progress:progressValue==="plateau"||progressValue==="decline"?progressValue:Number(progressValue),structure:progressValue==="decline"?"falling":"elastic",temp:"",phase:state.fermentationPhaseDraft});
+      state.fermentationMeasurements.sort((a,b)=>new Date(a.at)-new Date(b.at));
+      await persist();renderPlanner();showToast("Wykres zaktualizowany");return;
+    }
     const remove=event.target.closest("[data-remove-measurement]");
     if(remove){state.fermentationMeasurements.splice(Number(remove.dataset.removeMeasurement),1);await persist();renderPlanner();return;}
     if(event.target.id==="resetFermentationSeries"){
       state.fermentationMeasurements=[];await persist();renderPlanner();showToast("Pomiary wyczyszczone — nowa partia");return;
-    }
-    if(event.target.id==="saveFermentationMeasurement"){
-      const at=$("measurementAt").value;
-      const progressValue=$("measurementProgress").value;
-      const tempRaw=$("measurementTemp").value.trim();
-      const temp=tempRaw===""?null:num(tempRaw,NaN);
-      const structure=$("measurementStructure").value;
-      const phase=$("measurementPhase").value;
-      if(!at||Number.isNaN(new Date(at).getTime())){showToast("Wybierz prawidłową datę i godzinę pomiaru");return;}
-      if(tempRaw!==""&&(!Number.isFinite(temp)||temp< -5||temp>45)){showToast("Temperatura ciasta musi być w zakresie od -5 do 45°C");return;}
-      if(!["room","fridge","tempering"].includes(phase)){showToast("Wybierz warunki próbki");return;}
-      state.fermentationTargetPct=Math.max(5,Math.min(200,num($("fermentationTargetPct").value,100)));
-      state.fermentationMeasurements=Array.isArray(state.fermentationMeasurements)?state.fermentationMeasurements:[];
-      state.fermentationMeasurements.push({method:"visual",at,progress:progressValue==="plateau"||progressValue==="decline"?progressValue:Number(progressValue),structure,temp:temp===null?"":temp,phase});
-      state.fermentationMeasurements.sort((a,b)=>new Date(a.at)-new Date(b.at));
-      await persist();renderPlanner();showToast("Obserwacja zapisana");
     }
   });
   $("plannerSummary").addEventListener("change",async event=>{
@@ -604,3 +589,4 @@ function initialize(){
   $("connection").innerHTML=navigator.onLine?"<i></i> Online":"<i></i> Offline ready";
 }
 initialize();
+
