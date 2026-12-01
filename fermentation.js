@@ -119,7 +119,8 @@ export function analyzeFermentation(rawMeasurements=[],targetPct=100){
       }else targetEstimate={status:"plateau"};
       if(explicitPlateau)plateauAt=explicitPlateau.at;
       else if(Number.isFinite(plateauTime)&&plateauTime>span&&plateauTime-span<=72)plateauAt=observations[0].at+plateauTime*3600000;
-      const endT=Math.max(span,Math.min(span+36,targetTime||span+12));
+      const projectedEnd=Math.max(targetTime||0,plateauTime||0);
+      const endT=Math.max(span,Math.min(span+36,projectedEnd||span+12));
       const startT=Math.max(0,relative[0].t);
       curve=Array.from({length:36},(_,i)=>{
         const t=startT+(endT-startT)*i/35;
