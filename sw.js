@@ -1,4 +1,4 @@
-const VERSION = "pizza-engine-v21";
+const VERSION = "pizza-engine-v22";
 const CORE = ["./","./index.html","./styles.css","./app.js","./flours.js","./engine.js","./manifest.webmanifest","./icon.svg","./apple-touch-icon.png"];
 const ASSETS = new Set([".js",".css",".svg",".webmanifest",".png"]);
 self.addEventListener("install",event=>{event.waitUntil((async()=>{const cache=await caches.open(VERSION);await cache.addAll(CORE);})());});
