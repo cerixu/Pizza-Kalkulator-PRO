@@ -10,7 +10,7 @@ const point=(hours,progress,extra={})=>({
 test("does not forecast from fewer than five observations",()=>{
   const result=analyzeFermentation([point(0,0),point(4,15),point(8,35),point(12,55)]);
   assert.equal(result.fit,null);
-  assert.match(result.reason,/4 obserwacji/);
+  assert.match(result.reason,/5 obserwacji/);
 });
 
 test("fits a Gompertz growth curve to a sufficiently spread visual series",()=>{
