@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   mode:"balls",balls:4,ballWeight:250,flour:1000,style:"neapolitan",calcMode:"hybrid",autoOverrides:{},
   blendMode:"auto",blend:[{type:"pizzeria-blue",parts:100}],hydration:65,salt:2.8,oil:0,yeast:.2,yeastType:"fresh",
-  leaven:"yeast",starterPct:.65,lievitoPct:4,starterFlourType:"grassi-manitoba",fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22,starterMatureHours:6,autolyseHours:30,mixMinutes:20,restMinutes:15,foldCount:2,foldInterval:20,plannerLog:{},plannerTimes:{},fermentationMeasurements:[],fermentationBaselineMm:null,fermentationTargetPct:50
+  leaven:"yeast",starterPct:.65,lievitoPct:4,starterFlourType:"grassi-manitoba",fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22,starterMatureHours:6,autolyseHours:30,mixMinutes:20,restMinutes:15,foldCount:2,foldInterval:20,plannerLog:{},plannerTimes:{},fermentationMeasurements:[],fermentationTargetPct:100,fermentationTargetPct:100
 };
 const yeastFactor={fresh:1,dry:.4,instant:.33};
 const yeastName={fresh:"świeże",dry:"suche aktywne",instant:"instant"};
@@ -278,69 +278,67 @@ function localDateTimeValue(d){const p=n=>String(n).padStart(2,"0");return d.get
 function renderFermentationCalibration(bulkStart,bake,date){
  const holder=$("fermentationCalibration");if(!holder)return;
  const raw=Array.isArray(state.fermentationMeasurements)?state.fermentationMeasurements:[];
- const display=raw.map((p,index)=>({...p,_index:index})).filter(p=>p&&p.at).sort((a,b)=>new Date(a.at)-new Date(b.at));
  const result=analyzeFermentation(raw,state.fermentationTargetPct);
- const valid=result.observations,segment=result.segment;
- const target=Number(state.fermentationTargetPct)||50;
+ const target=result.target;
  const fmtDate=value=>date(new Date(value));
- const targetLabel=result.targetEstimate?.status==="forecast"&&result.targetAt
+ const targetLabel=result.targetEstimate.status==="forecast"&&result.targetAt
    ?"Prognoza celu · "+fmtDate(result.targetAt)
-   :result.targetEstimate?.status==="reached"&&result.targetAt
+   :result.targetEstimate.status==="reached"&&result.targetAt
      ?"Cel osiągnięty · "+fmtDate(result.targetAt)
-     :result.targetEstimate?.status==="plateau"?"Cel poza oszacowanym plateau"
-       :result.targetEstimate?.status==="too_far"?"Cel poza horyzontem prognozy"
-         :result.targetEstimate?.status==="unstable"?"Brak stabilnej prognozy":"Jeszcze bez prognozy";
+     :result.targetEstimate.status==="plateau"?"Próg poza przewidywanym plateau"
+       :result.targetEstimate.status==="too_far"?"Poza horyzontem prognozy (72 h)"
+         :result.targetEstimate.status==="unstable"?"Brak stabilnego dopasowania":"Zbieram pomiary";
+ const plateauLabel=result.plateauAt?"Wypłaszczenie wzrostu · "+fmtDate(result.plateauAt):"Nieoszacowane";
  const peakLabel=result.observedPeak
-   ?"Spadek między "+fmtDate(result.observedPeak.from)+" a "+fmtDate(result.observedPeak.to)
+   ?"Oznaki opadania · "+fmtDate(result.observedPeak.to)
    :"Niepotwierdzony obserwacją";
- const confidence=result.confidence+(result.fit?" · R² "+fmt(result.fit.r2*100,0)+"%":"");
- const temperatureLabel=result.tempRange===null?"brak danych":fmt(Math.min(...segment.filter(p=>p.temp!==null).map(p=>p.temp)),1)+"–"+fmt(Math.max(...segment.filter(p=>p.temp!==null).map(p=>p.temp)),1)+"°C";
- const baseline=Number.isFinite(Number(state.fermentationBaselineMm))?Number(state.fermentationBaselineMm):"";
- const hasHeightData=raw.some(p=>p?.method==="height");
- const minTime=Math.min(bulkStart.getTime(),valid.length?valid[0].at:bulkStart.getTime());
- const maxTime=Math.max(bake.getTime(),valid.length?valid[valid.length-1].at:bake.getTime(),result.targetAt||bake.getTime());
+ const fitLabel=result.fit?"R² "+fmt(result.fit.r2*100,0)+"%":"—";
+ const tempLabel=result.tempRange?fmt(result.tempRange.min,1)+"–"+fmt(result.tempRange.max,1)+"°C":"brak danych";
+ const minTime=Math.min(bulkStart.getTime(),result.observations[0]?.at??bulkStart.getTime());
+ const maxTime=Math.max(bake.getTime(),result.observations.at(-1)?.at??bake.getTime(),result.targetAt??bake.getTime(),result.plateauAt??bake.getTime());
  const span=Math.max(3600000,maxTime-minTime);
- const maxRise=Math.max(target,...valid.map(p=>p.progress),...(result.curve||[]).map(p=>p.progress),100);
+ const maxRise=Math.max(100,target,...result.observations.map(p=>p.progress),...(result.curve||[]).map(p=>p.progress));
  const yMax=Math.min(300,Math.max(100,Math.ceil(maxRise/25)*25));
  const x=t=>52+(new Date(t).getTime()-minTime)/span*548;
  const y=p=>202-(Math.max(0,Math.min(yMax,p))/yMax)*166;
- let chart='<svg class="curve-chart" viewBox="0 0 640 250" role="img" aria-label="Pomiary wzrostu próbki i dopasowana krzywa fermentacji">';
- for(let v=0;v<=yMax;v+=25){chart+='<line x1="52" y1="'+y(v)+'" x2="600" y2="'+y(v)+'" class="curve-grid"/><text x="42" y="'+(y(v)+3)+'" text-anchor="end">+'+v+'%</text>';}
- chart+='<path d="M52 24V202H600" class="curve-axis"/><text x="52" y="226">PIERWSZY POMIAR</text><text x="600" y="226" text-anchor="end">OŚ CZASU</text>';
- if(result.fit&&result.curve.length){chart+='<polyline points="'+result.curve.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="curve-fit"/>';}
- if(valid.length){chart+='<polyline points="'+valid.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="curve-line"/>';valid.forEach(p=>chart+='<circle cx="'+x(p.at)+'" cy="'+y(p.progress)+'" r="5" class="curve-dot"/>');}
+ let chart='<svg class="curve-chart" viewBox="0 0 640 250" role="img" aria-label="Rzeczywiste obserwacje wzrostu i dopasowana krzywa Gompertza">';
+ for(let v=0;v<=yMax;v+=25)chart+='<line x1="52" y1="'+y(v)+'" x2="600" y2="'+y(v)+'" class="curve-grid"/><text x="42" y="'+(y(v)+3)+'" text-anchor="end">+'+v+'%</text>';
+ chart+='<path d="M52 24V202H600" class="curve-axis"/><text x="52" y="226">START</text><text x="600" y="226" text-anchor="end">OŚ CZASU</text>';
+ if(result.curve.length)chart+='<polyline points="'+result.curve.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="curve-fit"/>';
+ if(result.observations.length){
+   chart+='<polyline points="'+result.observations.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="curve-line"/>';
+   result.observations.forEach(p=>chart+='<circle cx="'+x(p.at)+'" cy="'+y(p.progress)+'" r="5" class="curve-dot"/>');
+ }
  chart+='<line x1="52" y1="'+y(target)+'" x2="600" y2="'+y(target)+'" class="curve-target"/><text x="595" y="'+(y(target)-5)+'" text-anchor="end" class="curve-note">CEL +'+target+'%</text>';
- if(result.targetAt&&result.targetEstimate?.status==="forecast"){const px=x(result.targetAt);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker target-marker"/><text x="'+Math.min(570,px+5)+'" y="18" class="curve-note">PROGNOZA CELU</text>';}
- if(result.observedPeak){const xa=x(result.observedPeak.from),xb=x(result.observedPeak.to);chart+='<rect x="'+Math.min(xa,xb)+'" y="25" width="'+Math.max(2,Math.abs(xb-xa))+'" height="177" class="curve-peak-window"/>';}
+ if(result.targetAt&&result.targetEstimate.status==="forecast"){const px=x(result.targetAt);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker target-marker"/>';}
+ if(result.observedPeak){const px=x(result.observedPeak.to);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker decline"/>';}
  chart+='</svg>';
- const rows=display.map(p=>{
-   const isHeight=p.method==="height";
-   const detail=isHeight
-     ?"wzrost "+(Number(p.progress)>=0?"+":"")+fmt(Number(p.progress),1)+"% · "+fmt(p.currentHeightMm,1)+" mm"
-     :"stary szacunek "+(p.progress==="decline"?"opadanie":fmt(Number(p.progress),0)+"%")+" · nieużywany w modelu";
-   const temp=p.temp!==""&&p.temp!=null?" · "+escapeHTML(p.temp)+"°C":" · bez temperatury";
+ const phaseName={room:"Pokój / blat",fridge:"Lodówka",tempering:"Temperowanie przed wypiekiem",unknown:"Warunki nieoznaczone"};
+ const rows=result.allObservations.map((p,index)=>{
+   const progress=p.progress==="plateau"?"plateau wzrostu":p.progress==="decline"?"opadanie":(Number(p.progress)>=0?"+":"")+fmt(Number(p.progress),0)+"% wzrostu";
    const structure=({firm:"zwarte",elastic:"sprężyste",loose:"luźne, zachowuje kształt",falling:"opada / zapada się"}[p.structure]||"struktura nieoceniona");
-   return '<div class="ferment-observation"><span><strong>'+new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(p.at))+'</strong><small>'+escapeHTML(detail)+' · '+structure+temp+'</small></span><button type="button" data-remove-measurement="'+p._index+'">Usuń</button></div>';
+   const temp=p.temp!==null&&Number.isFinite(p.temp)?" · "+fmt(p.temp,1)+"°C":" · bez temperatury";
+   return '<div class="ferment-observation"><span><strong>'+new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(p.at))+'</strong><small>'+escapeHTML(progress)+' · '+escapeHTML(structure)+' · '+escapeHTML(phaseName[p.phase]||phaseName.unknown)+temp+'</small></span><button type="button" data-remove-measurement="'+index+'">Usuń</button></div>';
  }).join("");
  const reason=result.reason;
  holder.innerHTML='<section class="fermentation-curve calibration-card">'
-  +'<div class="curve-head"><div><small>MONITOR FERMENTACJI · MODEL EMPIRYCZNY</small><strong>Wzrost tej partii ciasta</strong></div><span class="curve-tag">'+valid.length+' POM.</span></div>'
+  +'<div class="curve-head"><div><small>MONITOR FERMENTACJI · MODEL EMPIRYCZNY</small><strong>Krzywa wzrostu tej partii</strong></div><span class="curve-tag">'+result.observations.length+' POM.</span></div>'
   +chart
-  +'<div class="curve-legend"><span><i class="rise"></i>Pomiary wysokości</span><span><i class="fit-key"></i>Krzywa Gompertza</span><span><i class="target-key"></i>Cel wzrostu</span></div>'
-  +'<div class="curve-stats"><div><small>Przewidywane osiągnięcie celu</small><strong>'+escapeHTML(targetLabel)+'</strong></div><div><small>Szczyt / opadanie</small><strong>'+escapeHTML(peakLabel)+'</strong></div><div><small>Ocena modelu</small><strong>'+escapeHTML(confidence)+'</strong></div><div><small>Temperatura w bieżącej serii</small><strong>'+escapeHTML(temperatureLabel)+'</strong></div></div>'
+  +'<div class="curve-legend"><span><i class="rise"></i>Obserwacje</span><span><i class="fit-key"></i>Model Gompertza</span><span><i class="target-key"></i>Próg roboczy</span></div>'
+  +'<div class="curve-stats"><div><small>Osiągnięcie wybranego wzrostu</small><strong>'+escapeHTML(targetLabel)+'</strong></div><div><small>Przewidywane wypłaszczenie</small><strong>'+escapeHTML(plateauLabel)+'</strong></div><div><small>Opadanie / szczyt</small><strong>'+escapeHTML(peakLabel)+'</strong></div><div><small>Dopasowanie krzywej</small><strong>'+escapeHTML(result.confidence)+' · '+escapeHTML(fitLabel)+'</strong></div><div><small>Temperatura bieżącej serii</small><strong>'+escapeHTML(tempLabel)+'</strong></div></div>'
   +'<p class="planner-note">'+escapeHTML(reason)+'</p>'
   +'<div class="ferment-measure-form">'
-  +'<label class="field"><span>Wysokość początkowa próbki <small>mm · ustaw raz na partię</small></span><input id="fermentationBaselineMm" type="number" min="1" max="300" step="0.5" inputmode="decimal" placeholder="np. 40" value="'+(baseline===""?"":fmt(baseline,1).replace(",","."))+'" '+(hasHeightData?"disabled":"")+'></label>'
-  +'<label class="field"><span>Docelowy wzrost <small>% · próg roboczy</small></span><input id="fermentationTargetPct" type="number" min="5" max="200" step="1" inputmode="decimal" value="'+target+'"></label>'
-  +'<label class="field"><span>Aktualna wysokość próbki <small>mm · mierz w tym samym pojemniku</small></span><input id="measurementCurrentHeightMm" type="number" min="1" max="500" step="0.5" inputmode="decimal" placeholder="np. 58"></label>'
-  +'<label class="field"><span>Temperatura próbki <small>°C · mierz ciasto, nie powietrze</small></span><input id="measurementTemp" type="text" inputmode="decimal" placeholder="np. 4,5"></label>'
+  +'<label class="field"><span>Wzrost względem poziomu startowego</span><select id="measurementProgress"><option value="0">0% · poziom początkowy</option><option value="25">+25% · lekki wzrost</option><option value="50">+50% · wyraźny wzrost</option><option value="75">+75% · mocno napuszone</option><option value="100">+100% · około 2× wysokości</option><option value="150">+150% · około 2,5× wysokości</option><option value="plateau">Plateau · bez dalszego wzrostu</option><option value="decline">Opada · szczyt prawdopodobnie minął</option></select></label>'
+  +'<label class="field"><span>Warunki próbki</span><select id="measurementPhase"><option value="room">Pokój / blat</option><option value="fridge">Lodówka</option><option value="tempering">Temperowanie przed wypiekiem</option></select></label>'
+  +'<label class="field"><span>Temperatura samego ciasta <small>°C · opcjonalnie</small></span><input id="measurementTemp" type="text" inputmode="decimal" placeholder="np. 4,5"></label>'
+  +'<label class="field"><span>Docelowy wzrost do prognozy</span><select id="fermentationTargetPct"><option value="50" '+(target===50?"selected":"")+'>+50%</option><option value="75" '+(target===75?"selected":"")+'>+75%</option><option value="100" '+(target===100?"selected":"")+'>+100%</option><option value="150" '+(target===150?"selected":"")+'>+150%</option></select></label>'
   +'<label class="field"><span>Stan struktury</span><select id="measurementStructure"><option value="firm">Zwarte</option><option value="elastic" selected>Sprężyste</option><option value="loose">Luźne, ale trzyma kształt</option><option value="falling">Opada / zapada się</option></select></label>'
   +'<details class="measurement-time"><summary>Wpisz inną datę i godzinę pomiaru</summary><input id="measurementAt" type="datetime-local" value="'+localDateTimeValue(new Date())+'"></details>'
-  +'<button type="button" id="saveFermentationMeasurement" class="button-primary">＋ Zapisz pomiar wysokości</button>'
-  +'<button type="button" id="resetFermentationSeries" class="button-secondary">Wyczyść serię / nowa partia</button>'
+  +'<button type="button" id="saveFermentationMeasurement" class="button-primary">＋ Zapisz obserwację</button>'
+  +'<button type="button" id="resetFermentationSeries" class="button-secondary">Wyczyść pomiary / nowa partia</button>'
   +'</div>'
-  +'<div class="ferment-observations">'+(rows||'<p class="planner-note">Brak pomiarów wysokości. Ustaw wysokość początkową, zmierz aktualną wysokość i temperaturę próbki.</p>')+'</div>'
-  +'<p class="planner-note">Używaj jednej próbki z tej samej partii w prostym, prostym pojemniku o stałym przekroju. Mierz wysokość od tego samego dna do środka powierzchni ciasta. Przyrost = (wysokość aktualna − początkowa) / początkowa × 100%. Próg wzrostu jest konfigurowalny — nie jest uniwersalnym punktem wypieku. Po przejściu np. z blatu do lodówki i zmianie temperatury próbki o co najmniej 4°C model rozpoczyna nową serię. Temperatura musi być temperaturą ciasta. Prognoza zakłada utrzymanie zbliżonych warunków; opadanie potwierdź obserwacją struktury i spadkiem wysokości.</p>'
+  +'<div class="ferment-observations">'+(rows||'<p class="planner-note">Brak pomiarów. Oznacz poziom startowy gumką lub kreską na prostym pojemniku, a potem wybieraj przyrost względem tej samej linii.</p>')+'</div>'
+  +'<p class="planner-note">Bez miarki: przed fermentacją zaznacz poziom startowy gumką lub kreską na pojemniku o prostych ściankach. Oceniaj wzrost zawsze względem tej samej linii i tej samej próbki. Procenty są szacunkową skalą wizualną, nie pomiarem laboratoryjnym. Zmiana etapu (pokój / lodówka / temperowanie) rozpoczyna osobną serię, a temperatura pomaga ją opisać. Model Gompertza wymaga co najmniej 4 obserwacji i pokazuje przebieg wzrostu oraz przewidywany próg — nie uznaje automatycznie podwojenia wysokości za uniwersalny moment wypieku. O gotowości decydują także struktura, napięcie i podatność ciasta.</p>'
   +'</section>';
 }
 function renderPlanner(){
@@ -485,42 +483,29 @@ function bindEvents(){
     const remove=event.target.closest("[data-remove-measurement]");
     if(remove){state.fermentationMeasurements.splice(Number(remove.dataset.removeMeasurement),1);await persist();renderPlanner();return;}
     if(event.target.id==="resetFermentationSeries"){
-      state.fermentationMeasurements=[];state.fermentationBaselineMm=null;
-      await persist();renderPlanner();showToast("Seria pomiarowa wyczyszczona — nowa partia");return;
+      state.fermentationMeasurements=[];await persist();renderPlanner();showToast("Pomiary wyczyszczone — nowa partia");return;
     }
     if(event.target.id==="saveFermentationMeasurement"){
       const at=$("measurementAt").value;
-      const baselineRaw=$("fermentationBaselineMm").value.trim();
-      const baseline=hasFiniteNumber(baselineRaw)?Number(baselineRaw):Number(state.fermentationBaselineMm);
-      const currentRaw=$("measurementCurrentHeightMm").value.trim();
-      const current=hasFiniteNumber(currentRaw)?Number(currentRaw):NaN;
+      const progressValue=$("measurementProgress").value;
       const tempRaw=$("measurementTemp").value.trim();
       const temp=tempRaw===""?null:num(tempRaw,NaN);
       const structure=$("measurementStructure").value;
+      const phase=$("measurementPhase").value;
       if(!at||Number.isNaN(new Date(at).getTime())){showToast("Wybierz prawidłową datę i godzinę pomiaru");return;}
-      if(!Number.isFinite(baseline)||baseline<1||baseline>300){showToast("Podaj wysokość początkową próbki w mm");return;}
-      if(!Number.isFinite(current)||current<1||current>500){showToast("Podaj aktualną wysokość próbki w mm");return;}
-      if(tempRaw!==""&&(!Number.isFinite(temp)||temp< -5||temp>45)){showToast("Temperatura próbki musi być w zakresie od -5 do 45°C");return;}
-      if(state.fermentationMeasurements.some(p=>p?.method==="height")&&Math.abs(Number(state.fermentationBaselineMm)-baseline)>.01){showToast("Nie zmieniaj wysokości bazowej w trakcie partii — rozpocznij nową serię");return;}
-      const progress=(current-baseline)/baseline*100;
-      if(progress< -30||progress>300){showToast("Przyrost poza zakresem pomiarowym — sprawdź wysokości");return;}
-      state.fermentationBaselineMm=baseline;
-      state.fermentationTargetPct=Math.max(5,Math.min(200,num($("fermentationTargetPct").value,50)));
+      if(tempRaw!==""&&(!Number.isFinite(temp)||temp< -5||temp>45)){showToast("Temperatura ciasta musi być w zakresie od -5 do 45°C");return;}
+      if(!["room","fridge","tempering"].includes(phase)){showToast("Wybierz warunki próbki");return;}
+      state.fermentationTargetPct=Math.max(5,Math.min(200,num($("fermentationTargetPct").value,100)));
       state.fermentationMeasurements=Array.isArray(state.fermentationMeasurements)?state.fermentationMeasurements:[];
-      state.fermentationMeasurements.push({method:"height",at,progress,currentHeightMm:current,startHeightMm:baseline,structure,temp:temp===null?"":temp});
+      state.fermentationMeasurements.push({method:"visual",at,progress:progressValue==="plateau"||progressValue==="decline"?progressValue:Number(progressValue),structure,temp:temp===null?"":temp,phase});
       state.fermentationMeasurements.sort((a,b)=>new Date(a.at)-new Date(b.at));
-      await persist();renderPlanner();showToast("Pomiar wysokości zapisany");
+      await persist();renderPlanner();showToast("Obserwacja zapisana");
     }
   });
   $("plannerSummary").addEventListener("change",async event=>{
     if(event.target.id==="fermentationTargetPct"){
-      state.fermentationTargetPct=Math.max(5,Math.min(200,num(event.target.value,50)));
+      state.fermentationTargetPct=Math.max(5,Math.min(200,num(event.target.value,100)));
       await persist();renderPlanner();
-    }
-    if(event.target.id==="fermentationBaselineMm"&&!event.target.disabled){
-      const value=event.target.value.trim();
-      state.fermentationBaselineMm=value===""?null:num(value,NaN);
-      await persist();
     }
   });
   const savePlannedTime=async(key,input)=>{
