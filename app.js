@@ -296,6 +296,18 @@ function renderFermentationCalibration(bulkStart,bake,date){
    :"Niepotwierdzony obserwacją";
  const fitLabel=result.fit?"R² "+fmt(result.fit.r2*100,0)+"%":"—";
  const tempLabel=result.tempRange?fmt(result.tempRange.min,1)+"–"+fmt(result.tempRange.max,1)+"°C":"brak danych";
+ const activeCount=result.observations.length;
+ const nextAction=activeCount===0
+   ?"Teraz: po zakończeniu mieszania włóż małą próbkę z tej samej partii do prostego pojemnika. Zaznacz jej poziom startowy gumką. Zapisz 0%."
+   :activeCount<5
+     ?"Dalej: obserwuj tę samą próbkę w tym samym etapie. Zapisz kolejny poziom wzrostu. Do pierwszej prognozy brakuje "+(5-activeCount)+" obserwacji."
+     :result.fit&&result.fit.r2>=.7
+       ?"Dalej: porównuj prognozę z próbką. Po zmianie etapu na lodówkę lub temperowanie zacznij nową serię."
+       :"Dalej: dodaj kolejne obserwacje. Model nie dopasował jeszcze wiarygodnej krzywej.";
+ const isLievito=state.leaven==="lievito";
+ const instructions=isLievito
+   ?'<div class="ferment-how"><strong>Co robić przy Molino Grassi — krok po kroku</strong><ol><li><b>Po mieszaniu:</b> odłóż małą próbkę z tej samej partii. Zaznacz poziom startowy. Etap: pokój / blat, wzrost 0%.</li><li><b>Po 30 min w dzieży:</b> oceń próbkę i zapisz wzrost.</li><li><b>Po 30–60 min na blacie:</b> zapisz kolejny wzrost, zanim podzielisz i zaokrąglisz ciasto.</li><li><b>Przy włożeniu kulek do lodówki:</b> zmień etap na „Lodówka” i rozpocznij serię od 0% dla tego etapu.</li><li><b>W lodówce:</b> sprawdź próbkę przy wkładaniu oraz po 12, 24, 36 i 48 godzinach. Wybierz wzrost z listy — bez miarki i bez temperatury, jeśli jej nie znasz.</li><li><b>Przed wypiekiem:</b> oceń strukturę. Plateau oznacza, że wzrost wyhamował; „Opada” oznacza, że szczyt najpewniej minął.</li></ol><p>Prognozę dla 48 godzin w lodówce budujemy z serii lodówkowej, a nie mieszamy jej z pomiarami z blatu.</p></div>'
+   :'<div class="ferment-how"><strong>Jak prowadzić pomiary</strong><ol><li>Zaznacz poziom startowy tej samej próbki.</li><li>Przy każdej kontroli wybierz wzrost z listy.</li><li>Po zmianie warunków wybierz nowy etap.</li><li>Po minimum 5 obserwacjach w jednym etapie pojawi się prognoza.</li></ol></div>';
  const graphPoints=result.allObservations.filter(p=>Number.isFinite(p.progress));
  const minTime=Math.min(bulkStart.getTime(),graphPoints[0]?.at??bulkStart.getTime());
  const maxTime=Math.max(bake.getTime(),graphPoints.at(-1)?.at??bake.getTime(),result.targetAt??bake.getTime(),result.plateauAt??bake.getTime());
@@ -329,7 +341,9 @@ function renderFermentationCalibration(bulkStart,bake,date){
  holder.innerHTML='<section class="fermentation-curve calibration-card">'
   +'<div class="curve-head"><div><small>MONITOR FERMENTACJI · MODEL EMPIRYCZNY</small><strong>Krzywa wzrostu tej partii</strong></div><span class="curve-tag">'+result.observations.length+' POM.</span></div>'
   +chart
-  +'<div class="curve-legend"><span><i class="rise"></i>Obserwacje</span><span><i class="fit-key"></i>Model Gompertza</span><span><i class="target-key"></i>Próg roboczy</span></div>'
+  +'<div class="curve-legend"><span><i class="rise"></i>Twoje pomiary</span><span><i class="fit-key"></i>Prognoza modelu</span><span><i class="target-key"></i>Wybrany próg</span></div>'
+  +'<div class="ferment-next"><small>CO TERAZ ZROBIĆ</small><strong>'+escapeHTML(nextAction)+'</strong><span>'+activeCount+'/5 obserwacji w aktualnym etapie</span></div>'
+  +instructions
   +'<div class="curve-stats"><div><small>Osiągnięcie wybranego wzrostu</small><strong>'+escapeHTML(targetLabel)+'</strong></div><div><small>Przewidywane wypłaszczenie</small><strong>'+escapeHTML(plateauLabel)+'</strong></div><div><small>Opadanie / szczyt</small><strong>'+escapeHTML(peakLabel)+'</strong></div><div><small>Dopasowanie krzywej</small><strong>'+escapeHTML(result.confidence)+' · '+escapeHTML(fitLabel)+'</strong></div><div><small>Temperatura bieżącej serii</small><strong>'+escapeHTML(tempLabel)+'</strong></div></div>'
   +'<p class="planner-note">'+escapeHTML(reason)+'</p>'
   +'<div class="ferment-measure-form">'
