@@ -355,3 +355,10 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .planner-custom-time button{margin-top:7px;min-height:38px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-alt);color:var(--ink);font:inherit;font-weight:750}
 .planner-log-saved{margin:8px 0!important;color:#70ad80!important;font-size:12px!important;font-weight:800}
 @media(max-width:600px){.curve-chart{width:100%}.curve-chart text{font-size:11px}.planner-log-controls>button{width:100%}}
+
+.planner-schedule-details{flex:1 1 100%;border:1px solid var(--line);border-radius:9px;padding:0 10px 10px;background:var(--surface-alt)}
+.planner-schedule-details summary{padding:11px 0;color:var(--ink);font-size:12px;font-weight:750;cursor:pointer}
+.planner-schedule{display:grid;gap:6px;flex:1 1 100%;color:var(--muted);font-size:11px;font-weight:700}
+.planner-schedule input{width:100%;min-height:46px;padding:10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
+.planner-log-controls>[data-plan-action]{width:100%;min-height:44px;background:var(--green-soft);border-color:rgba(57,122,80,.4);color:var(--ink)}
+.planner-log-controls>[data-log-action]{min-height:42px}
