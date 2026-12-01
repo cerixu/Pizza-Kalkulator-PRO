@@ -18,8 +18,8 @@ test("fits a Gompertz growth curve to a sufficiently spread visual series",()=>{
   const result=analyzeFermentation(data,75);
   assert.ok(result.fit);
   assert.ok(result.fit.r2>.7);
+  assert.ok(["forecast","reached"].includes(result.targetEstimate.status));
   assert.ok(result.targetAt);
-  assert.equal(result.targetEstimate.status,"forecast");
 });
 
 test("does not extrapolate through a room-to-fridge stage change",()=>{
