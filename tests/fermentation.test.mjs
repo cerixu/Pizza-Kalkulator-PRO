@@ -48,3 +48,26 @@ test("accepts missing temperature and keeps observations",()=>{
   assert.equal(result.observations.length,4);
   assert.equal(result.tempRange,null);
 });
+
+
+test("an explicit plateau blocks forecasting beyond the plateau",()=>{
+  const data=[
+    point(0,0),point(4,20),point(8,40),point(12,48),point(16,"plateau")
+  ];
+  const result=analyzeFermentation(data,100);
+  assert.equal(result.observedPlateau,new Date(data[4].at).getTime());
+  assert.equal(result.targetEstimate.status,"plateau");
+  assert.equal(result.targetAt,null);
+});
+
+test("splits a series after a large measured dough-temperature change",()=>{
+  const data=[
+    point(0,0,{temp:22}),
+    point(4,20,{temp:22}),
+    point(8,35,{temp:22}),
+    point(12,40,{temp:4})
+  ];
+  const result=analyzeFermentation(data,75);
+  assert.equal(result.observations.length,1);
+  assert.equal(result.fit,null);
+});
