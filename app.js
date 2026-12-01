@@ -315,7 +315,7 @@ function renderFermentationCalibration(bulkStart,bake,date){
    plotted.forEach(p=>chart+='<circle cx="'+x(p.at)+'" cy="'+y(p.progress)+'" r="5" class="curve-dot"/>');
  });
  chart+='<line x1="52" y1="'+y(target)+'" x2="600" y2="'+y(target)+'" class="curve-target"/><text x="595" y="'+(y(target)-5)+'" text-anchor="end" class="curve-note">CEL +'+target+'%</text>';
- if(result.targetAt&&result.targetEstimate.status==="forecast"){const px=x(result.targetAt);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker target-marker"/>';}
+ if(result.targetAt&&["forecast","estimated"].includes(result.targetEstimate.status)){const px=x(result.targetAt);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker target-marker"/>';}
  if(result.observedPeak){const px=x(result.observedPeak.to);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker decline"/>';}
  chart+='</svg>';
  const phaseName={room:"Pokój / blat",fridge:"Lodówka",tempering:"Temperowanie przed wypiekiem",unknown:"Warunki nieoznaczone"};
@@ -343,7 +343,7 @@ function renderFermentationCalibration(bulkStart,bake,date){
   +'<button type="button" id="resetFermentationSeries" class="button-secondary">Wyczyść pomiary / nowa partia</button>'
   +'</div>'
   +'<div class="ferment-observations">'+(rows||'<p class="planner-note">Brak pomiarów. Oznacz poziom startowy gumką lub kreską na prostym pojemniku, a potem wybieraj przyrost względem tej samej linii.</p>')+'</div>'
-  +'<p class="planner-note">Bez miarki: przed fermentacją zaznacz poziom startowy gumką lub kreską na pojemniku o prostych ściankach. Oceniaj wzrost zawsze względem tej samej linii i tej samej próbki. Procenty są szacunkową skalą wizualną, nie pomiarem laboratoryjnym. Zmiana etapu (pokój / lodówka / temperowanie) rozpoczyna osobną serię, a temperatura pomaga ją opisać. Model Gompertza wymaga co najmniej 4 obserwacji i pokazuje przebieg wzrostu oraz przewidywany próg — nie uznaje automatycznie podwojenia wysokości za uniwersalny moment wypieku. O gotowości decydują także struktura, napięcie i podatność ciasta.</p>'
+  +'<p class="planner-note">Bez miarki: przed fermentacją zaznacz poziom startowy gumką lub kreską na pojemniku o prostych ściankach. Oceniaj wzrost zawsze względem tej samej linii i tej samej próbki. Procenty są szacunkową skalą wizualną, nie pomiarem laboratoryjnym. Zmiana etapu (pokój / lodówka / temperowanie) rozpoczyna osobną serię, a temperatura pomaga ją opisać. Model Gompertza wymaga co najmniej 5 obserwacji i pokazuje przebieg wzrostu oraz przewidywany próg — nie uznaje automatycznie podwojenia wysokości za uniwersalny moment wypieku. O gotowości decydują także struktura, napięcie i podatność ciasta.</p>'
   +'</section>';
 }
 function renderPlanner(){
