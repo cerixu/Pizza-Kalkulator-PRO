@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   mode:"balls",balls:4,ballWeight:250,flour:1000,style:"neapolitan",calcMode:"hybrid",autoOverrides:{},
   blendMode:"auto",blend:[{type:"pizzeria-blue",parts:100}],hydration:65,salt:2.8,oil:0,yeast:.2,yeastType:"fresh",
-  leaven:"yeast",starterPct:.65,starterFlourType:"grassi-manitoba",fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22,starterMatureHours:6,autolyseHours:30,mixMinutes:20,restMinutes:15,foldCount:2,foldInterval:20,plannerLog:{},fermentationMeasurements:[]
+  leaven:"yeast",starterPct:.65,lievitoPct:4,starterFlourType:"grassi-manitoba",fermentationMode:"single",temp:20,hours:24,roomHours:3,roomTemp:24,fridgeHours:24,fridgeTemp:4,ballHours:3,ballTemp:22,starterMatureHours:6,autolyseHours:30,mixMinutes:20,restMinutes:15,foldCount:2,foldInterval:20,plannerLog:{},fermentationMeasurements:[]
 };
 const yeastFactor={fresh:1,dry:.4,instant:.33};
 const yeastName={fresh:"świeże",dry:"suche aktywne",instant:"instant"};
@@ -77,7 +77,7 @@ function syncAuto(){
   if(state.calcMode==="manual")return;
   const p=autoParameters();
   ["hydration","salt","oil","yeast"].forEach(key=>{
-    if(state.leaven==="starter"&&key==="yeast")return;
+    if((state.leaven==="starter"||state.leaven==="lievito")&&key==="yeast")return;
     if(state.calcMode==="auto"||!state.autoOverrides?.[key])state[key]=Math.round(p[key]*100)/100;
   });
   updateControls();
@@ -85,7 +85,7 @@ function syncAuto(){
 function compute(){return calculateDough({
   mode:state.mode,balls:state.balls,ballWeight:state.ballWeight,flour:state.flour,
   hydration:state.hydration,salt:state.salt,oil:state.oil,yeast:state.yeast,
-  leaven:state.leaven,starterPct:state.starterPct
+  leaven:state.leaven,starterPct:state.starterPct,lievitoPct:state.lievitoPct
 });}
 function updateControls(){
   $("style").value=state.style;$("calcModeInput").value=state.mode;$("mode").value=state.calcMode;$("leaven").value=state.leaven==="starter"?"starter":state.yeastType;
@@ -93,7 +93,7 @@ function updateControls(){
   ["hydration","salt","oil","yeast","starterPct","temp","hours","roomHours","roomTemp","fridgeHours","fridgeTemp","ballHours","ballTemp","starterMatureHours","autolyseHours","mixMinutes","restMinutes","foldCount","foldInterval"].forEach(key=>{if($(key)&&document.activeElement!==$(key))$(key).value=String(state[key]).replace(".",",");});
   if($("yeastType"))$("yeastType").value=state.yeastType;$("starterFlourType").value=state.starterFlourType||"grassi-manitoba";$("fermentationMode").value=state.fermentationMode;
   $("ballsCountField").hidden=state.mode!=="balls";$("flourFields").hidden=state.mode!=="flour";
-  $("starterFields").hidden=state.leaven!=="starter";$("yeastFields").hidden=state.leaven==="starter";
+  $("starterFields").hidden=state.leaven!=="starter";$("lievitoFields").hidden=state.leaven!=="lievito";$("yeastFields").hidden=state.leaven==="starter"||state.leaven==="lievito";
   $("singleFermentation").hidden=state.fermentationMode!=="single";$("splitFermentation").hidden=state.fermentationMode!=="split";
   $("hydrationRange").value=Math.min(85,Math.max(50,num(state.hydration)));$("hydrationRangeValue").textContent=fmt(state.hydration,1)+"%";
   document.querySelectorAll("[data-blend]").forEach(btn=>btn.classList.toggle("selected",btn.dataset.blend===state.blendMode));
@@ -153,8 +153,10 @@ function techniqueGuide(profile,sourdough){
     ?"Po wyrobieniu cała masa fermentuje w dzieży "+fmt(state.roomHours,1)+" h przy "+fmt(state.roomTemp,1)+"°C. Następnie cała dzieża trafia do lodówki na "+fmt(state.fridgeHours,1)+" h przy "+fmt(state.fridgeTemp,1)+"°C. Dopiero po chłodzeniu dzielisz i kulkujesz; kulki rozrastają się jeszcze "+fmt(num(state.ballHours,3),1)+" h przy "+fmt(num(state.ballTemp,22),1)+"°C."
     :"Fermentacja jednofazowa: "+fmt(state.hours,1)+" h przy "+fmt(state.temp,1)+"°C. Kontroluj wzrost objętości i strukturę, nie sam zegar.";
   const leaven=sourdough
-    ?"Zakwas Molino Grassi: użyj aktywnego zakwasu przy szczycie aktywności. Ciepły etap w dzieży i długie chłodzenie całej masy liczą się razem — dawkę zakwasu kontroluj z czasem i temperaturą. Bilans 1:1:2 nadal uwzględnia mąkę i wodę wniesione przez zakwas."
-    :"Drożdże: rozprowadź równomiernie w wodzie, nie syp bezpośrednio na sól. Przy długiej fermentacji trzymaj się dawki i temperatury — nie dosypuj drożdży tylko dlatego, że ciasto wolno rusza w pierwszej godzinie.";
+    ?"Aktywny zakwas macierzysty 1:1:2: użyj go przy szczycie aktywności. Bilans 1:1:2 uwzględnia mąkę i wodę wniesione przez zakwas."
+    :state.leaven==="lievito"
+      ?"Molino Grassi Lievito Madre: suchy preparat z mąką pszenną, suszonym zakwasem z kiełków pszenicy, suszonymi drożdżami piekarskimi, glutenem i enzymami. Producent zaleca 4% względem masy mąki. Odważ preparat, wymieszaj go na sucho z całą mąką w dzieży, a następnie dodaj wodę. Nie dokarmiaj, nie buduj zaczynu 1:1:2, nie rozpuszczaj ani nie reaktywuj osobno. Nie dodawaj dodatkowych drożdży."
+      :"Drożdże: rozprowadź równomiernie zgodnie z typem produktu. Przy długiej fermentacji trzymaj się dawki i temperatury — nie dosypuj drożdży tylko dlatego, że ciasto wolno rusza w pierwszej godzinie.";
   const why={
     neapolitan:"Brak oliwy i umiarkowana hydracja wspierają lekką strukturę. Rant pozostawiasz napowietrzony podczas formowania.",
     classic:"Umiarkowana hydracja ułatwia formowanie, a odpoczynek ogranicza sprężynowanie ciasta.",
@@ -179,19 +181,21 @@ function techniqueGuide(profile,sourdough){
     +"</div></details></section>";
 }
 function paint({preserveBlend=false}={}){
-  const r=compute();lastResult=r;const sourdough=state.leaven==="starter",profile=blendProfile(),doughFlour=sourdough?r.doughFlour:r.flour;
+  const r=compute();lastResult=r;const sourdough=state.leaven==="starter",lievito=state.leaven==="lievito",profile=blendProfile(),doughFlour=sourdough?r.doughFlour:r.flour;
   const metrics=[
     ["Mąka łącznie",r.flour],["Woda łącznie",r.water],["Masa ciasta",r.total],["Kulki × "+fmt(state.ballWeight,0)+" g",r.ballCount]
   ];
   $("summaryMetrics").innerHTML=metrics.map(([label,value])=>'<div class="metric"><span>'+label+'</span><strong>'+fmt(value,Math.abs(value)>=100?0:1)+(label.startsWith("Kulki")?" <small>szt.</small>":" <small>g</small>")+'</strong></div>').join("");
   const flourRows=profile.blend.map(row=>ingredientRow(FLOURS[row.type].label,doughFlour*row.pct/100,fmt(row.pct,1)+"% mieszanki · "+(Number.isFinite(FLOURS[row.type].wMin)?"W "+FLOURS[row.type].wMin+"–"+FLOURS[row.type].wMax:"W nieopublikowane"))).join("");
-  let dough=flourRows+ingredientRow(sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water)+ingredientRow("Sól",r.salt)+ (r.oil>0?ingredientRow("Oliwa",r.oil):"")+(sourdough?"":ingredientRow("Drożdże "+yeastName[state.yeastType],r.yeast));
+  let dough=flourRows+ingredientRow(sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water)+ingredientRow("Sól",r.salt)+ (r.oil>0?ingredientRow("Oliwa",r.oil):"")+(sourdough||lievito?"":ingredientRow("Drożdże "+yeastName[state.yeastType],r.yeast))+(lievito?ingredientRow("Molino Grassi Lievito Madre · suchy preparat",r.lievitoGrams,fmt(state.lievitoPct,2)+"% mąki · bez dokarmiania"):"");
   let starter=sourdough?'<div class="recipe-section"><h3>ZAKWAS · DOKARMIENIE 1:1:2</h3>'+ingredientRow("Zakwas macierzysty · 100% hydracji",r.starterSeed,"",2)+ingredientRow("Mąka do zakwasu · "+(FLOURS[state.starterFlourType]?.label||"Molino Grassi Manitoba"),r.starterFlour,"",2)+ingredientRow("Woda do zakwasu",r.starterWater,"",2)+ingredientRow("Aktywny zakwas · gotowy",r.starterTotal,"",2)+'</div>':"";
   const yieldInfo=state.mode==="flour"?'<div class="recipe-section"><h3>PODZIAŁ CIASTA</h3>'+ingredientRow("Pozostałość poza pełnymi kulkami",r.remainder)+'</div>':"";
   $("recipeOutput").innerHTML=yieldInfo+'<div class="recipe-section"><h3>DO GŁÓWNEGO CIASTA</h3>'+dough+'</div>'+starter+techniqueGuide(profile,sourdough);
   const valid=!sourdough||r.balanceValid;
   $("balanceOutput").className="balance"+(valid?"":" invalid");
-  $("balanceOutput").textContent=sourdough
+  $("balanceOutput").textContent=lievito
+    ?"Lievito Madre Molino Grassi: "+grams(r.lievitoGrams)+" ("+fmt(state.lievitoPct,2)+"% mąki). Preparat jest doliczony do masy ciasta, ale nie jest aktywnym zakwasem 1:1:2 — nie odejmujemy z tego powodu mąki ani wody z receptury."
+    :sourdough
     ?"Bilans mąki: "+grams(r.doughFlour)+" do dzieży + "+grams(r.starterFlour,2)+" do dokarmienia + "+grams(r.starterMotherFlour,2)+" z zakwasu macierzystego = "+grams(r.flour)+". Bilans wody: "+grams(r.doughWater)+" do dzieży + "+grams(r.starterWater,2)+" do dokarmienia + "+grams(r.starterMotherWater,2)+" z zakwasu macierzystego = "+grams(r.water)+". Aktywny zakwas: "+grams(r.starterTotal,2)+"."
     :"Hydracja "+fmt(r.water/Math.max(r.flour,1)*100,2)+"% · sól "+fmt(state.salt,2)+"% · "+(state.oil? "oliwa "+fmt(state.oil,2)+"% · ":"")+"procenty piekarskie liczone od całkowitej mąki.";
   const warnings=[];
@@ -201,7 +205,7 @@ function paint({preserveBlend=false}={}){
   if(state.hydration<profile.hMin||state.hydration>profile.hMax)warnings.push("Hydracja poza orientacyjnym zakresem chłonności mieszanki ("+fmt(profile.hMin,1)+"–"+fmt(profile.hMax,1)+"%).");
   if(equivalentHours()>48)warnings.push("Długi proces: kontroluj temperaturę ciasta i siłę glutenu; sama wartość W nie przewidzi fermentacji.");
   $("warnings").innerHTML=warnings.length?warnings.map(x=>'<div class="warning">• '+escapeHTML(x)+'</div>').join(""):'<div class="warning">✓ Brak krytycznych odchyleń w podstawowych kontrolach.</div>';
-  $("yeastSuggestion").textContent=sourdough?"Tryb zakwasu aktywny — drożdże są wyłączone. Dawkowanie zakwasu macierzystego liczone od całkowitej mąki.":"Orientacyjna dawka drożdży "+fmt(yeastSuggestion(),2)+"% ("+yeastName[state.yeastType]+"). Model jest punktem startowym, nie pomiarem aktywności.";
+  $("yeastSuggestion").textContent=lievito?"Lievito Madre Molino Grassi: "+fmt(state.lievitoPct,2)+"% mąki · "+grams(r.lievitoGrams)+". Suchy preparat zawiera suszony zakwas i suszone drożdże — bez osobnego dokarmiania i bez dodatkowych drożdży.":sourdough?"Tryb zakwasu aktywny — drożdże są wyłączone. Dawkowanie zakwasu macierzystego liczone od całkowitej mąki.":"Orientacyjna dawka drożdży "+fmt(yeastSuggestion(),2)+"% ("+yeastName[state.yeastType]+"). Model jest punktem startowym, nie pomiarem aktywności.";
   if(!preserveBlend)paintBlend();updateControls();
 }
 function persistAndRender(){syncAuto();schedulePersist();paint();}
@@ -262,8 +266,9 @@ function exportCSV(){
   profile.blend.forEach(row=>rows.push(["Ciasto",FLOURS[row.type].label,(sourdough?r.doughFlour:r.flour)*row.pct/100,"g"]));
   rows.push(["Ciasto",sourdough?"Woda do dzieży":"Woda",sourdough?r.doughWater:r.water,"g"],["Ciasto","Sól",r.salt,"g"]);
   if(r.oil)rows.push(["Ciasto","Oliwa",r.oil,"g"]);
+  if(state.leaven==="lievito")rows.push(["Ciasto","Molino Grassi Lievito Madre",r.lievitoGrams,"g"]);
   if(sourdough)rows.push(["Zakwas","Zakwas macierzysty",r.starterSeed.toFixed(2).replace(".",","),"g"],["Zakwas","Mąka do zakwasu",r.starterFlour.toFixed(2).replace(".",","),"g"],["Zakwas","Woda do zakwasu",r.starterWater.toFixed(2).replace(".",","),"g"]);
-  else rows.push(["Ciasto","Drożdże",r.yeast,"g"]);
+  else if(state.leaven!=="lievito")rows.push(["Ciasto","Drożdże",r.yeast,"g"]);
   const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(";")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="pizza-receptura.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
@@ -294,7 +299,7 @@ function renderFermentationCalibration(bulkStart,bake,date){
 function renderPlanner(){
  const bake=new Date($("bakeAt").value);
  if(Number.isNaN(bake.getTime())){$("timeline").innerHTML='<p class="empty-state">Wybierz datę i godzinę wypieku.</p>'; $("fermentStart").value="";return;}
- const r=compute(),sourdough=state.leaven==="starter",events=[];
+ const r=compute(),sourdough=state.leaven==="starter",lievito=state.leaven==="lievito",events=[];
  const date=d=>new Intl.DateTimeFormat("pl-PL",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(d);
  const add=(at,key,phase,title,desc,detail="")=>events.push({at,key,phase,title,desc,detail});
  const minus=(d,h)=>new Date(d.getTime()-h*3600000),mins=(d,m)=>new Date(d.getTime()-m*60000);
@@ -307,15 +312,15 @@ function renderPlanner(){
  const folds=Math.max(0,Math.floor(num(state.foldCount,2)));
  const mixStart=mins(bulkStart,-(num(state.mixMinutes,20)+num(state.restMinutes,15)+folds*num(state.foldInterval,20)));
  const foldTimes=Array.from({length:folds},(_,i)=>new Date(mixStart.getTime()+(num(state.mixMinutes,20)+num(state.restMinutes,15)+(i+1)*num(state.foldInterval,20))*60000));
- const autolyseStart=mins(mixStart,-num(state.autolyseHours,30));
+ const autolyseStart=mins(mixStart,-(lievito?0:num(state.autolyseHours,30)));
  const activeStarterAt=mixStart;
  const feedAt=sourdough?minus(activeStarterAt,num(state.starterMatureHours,6)):null;
  if(sourdough){
    add(feedAt,"starter","01","Kiedy zrobiłeś zakwas?","Odmierz zakwas macierzysty, mąkę i wodę. Wymieszaj i zostaw do aktywacji.", "Zakwas macierzysty: "+grams(r.starterSeed,2)+" · mąka: "+grams(r.starterFlour,2)+" · woda: "+grams(r.starterWater,2)+" · gotowy zakwas: "+grams(r.starterTotal,2)+". Użyj, gdy jest aktywny i napowietrzony.");
  }
- add(autolyseStart,"flour-water","02",num(state.autolyseHours,30)>0?"Kiedy połączyłeś mąkę z wodą?":"Kiedy odważyłeś składniki?","Wsyp mąkę do dzieży i dolej wodę na początek. Wymieszaj tylko do połączenia składników. Bez soli i zakwasu.","Mąka: "+grams(sourdough?r.doughFlour:r.flour)+" · woda na start: "+grams((sourdough?r.doughWater:r.water)*.9)+". Pozostałą wodę zostaw na później.");
- if(num(state.autolyseHours,30)>0)add(mixStart,"leaven","03",sourdough?"Kiedy dodałeś zakwas?":"Kiedy dodałeś drożdże?","Dodaj zaczyn do ciasta i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
- else add(mixStart,"03",sourdough?"Kiedy dodałeś zakwas i zacząłeś mieszać?":"Kiedy dodałeś drożdże i zacząłeś mieszać?","Połącz składniki i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
+ add(autolyseStart,"flour-water","02",lievito?"Kiedy wymieszałeś Lievito Madre z mąką?":num(state.autolyseHours,30)>0?"Kiedy połączyłeś mąkę z wodą?":"Kiedy odważyłeś składniki?",lievito?"Wymieszaj na sucho całą mąkę z odważonym Lievito Madre. Dopiero potem dolej wodę i rozpocznij wyrabianie — bez osobnego dokarmiania i bez autolizy z proszkiem.":"Wsyp mąkę do dzieży i dolej wodę na początek. Wymieszaj tylko do połączenia składników. Bez soli i zakwasu.","Mąka: "+grams(sourdough?r.doughFlour:r.flour)+(lievito?" · Lievito Madre: "+grams(r.lievitoGrams):"")+" · woda na start: "+grams((sourdough?r.doughWater:r.water)*(lievito?.92:.9))+". Pozostałą wodę zostaw na później.");
+ if(!lievito){if(num(state.autolyseHours,30)>0)add(mixStart,"leaven","03",sourdough?"Kiedy dodałeś zakwas?":"Kiedy dodałeś drożdże?","Dodaj zaczyn do ciasta i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
+ else add(mixStart,"03",sourdough?"Kiedy dodałeś zakwas i zacząłeś mieszać?":"Kiedy dodałeś drożdże i zacząłeś mieszać?","Połącz składniki i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));}
  add(mins(mixStart,-num(state.mixMinutes,20)*.45),"salt","04","Kiedy dodałeś sól i skończyłeś wyrabianie?","Dodaj sól po wstępnym połączeniu ciasta. Resztę wody dolewaj stopniowo, a oliwę dodaj pod koniec.", "Sól: "+grams(r.salt)+(r.oil>0?" · oliwa: "+grams(r.oil):""));
  add(mins(mixStart,-num(state.mixMinutes,20)*.7),"water","05","Kiedy dolałeś pozostałą wodę?","Dolewaj ją małymi porcjami i poczekaj, aż ciasto ją wchłonie.","Pozostała woda: "+grams((sourdough?r.doughWater:r.water)*.1));
  if(r.oil>0)add(mins(mixStart,-num(state.mixMinutes,20)*.85),"oil","06","Kiedy dodałeś oliwę?","Dodaj ją pod koniec mieszania i poczekaj, aż ciasto ją wchłonie.","Oliwa: "+grams(r.oil));
@@ -351,7 +356,7 @@ function renderPlanner(){
   content.append(controls);
   article.append(time,track,content);$("timeline").append(article);
  });
- const feed=sourdough?'<div class="planner-dose"><strong>Zakwas do przygotowania</strong><span>Macierzysty: '+grams(r.starterSeed,2)+' · Mąka: '+grams(r.starterFlour,2)+' · Woda: '+grams(r.starterWater,2)+' · Gotowy: '+grams(r.starterTotal,2)+'</span></div>':"";
+ const feed=sourdough?'<div class="planner-dose"><strong>Zakwas do przygotowania</strong><span>Macierzysty: '+grams(r.starterSeed,2)+' · Mąka: '+grams(r.starterFlour,2)+' · Woda: '+grams(r.starterWater,2)+' · Gotowy: '+grams(r.starterTotal,2)+'</span></div>':lievito?'<div class="planner-dose"><strong>Suchy preparat do dzieży</strong><span>Molino Grassi Lievito Madre: '+grams(r.lievitoGrams)+' · 4% zalecane przez producenta · wymieszać na sucho z mąką</span></div>':"";
  const doughWater=sourdough?r.doughWater:r.water;
  $("plannerSummary").innerHTML='<div class="planner-summary-grid"><div><small>Start pracy</small><strong>'+date(first)+'</strong></div><div><small>Wypiek</small><strong>'+date(bake)+'</strong></div><div><small>Łączny czas procesu</small><strong>'+fmt((bake-first)/3600000,1)+' h</strong></div></div>'+feed+'<div id="fermentationCalibration"></div><p class="planner-note">Ilości wody w autolizie i dolewce to podział wody przeznaczonej do ciasta; woda z zakwasu jest rozliczona osobno. Czasy są planem roboczym — o gotowości decyduje aktywność zakwasu i stan ciasta.</p>';
  renderFermentationCalibration(bulkStart,bake,date);
@@ -396,7 +401,7 @@ function bindEvents(){
   $("leaven").addEventListener("change",e=>{const value=e.target.value;state.leaven=value==="starter"?"starter":"yeast";if(value!=="starter")state.yeastType=value;syncAuto();persistAndRender();});
   $("fermentationMode").addEventListener("change",e=>{state.fermentationMode=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();renderPlanner();});
   bindNumber("balls","balls",{min:1,max:500});bindNumber("ballWeight","ballWeight",{min:1,max:5000});bindNumber("flourAmount","flour",{min:1,max:1000000});
-  bindNumber("hydration","hydration",{min:0,max:100,parameter:true});bindNumber("salt","salt",{min:0,max:20,parameter:true});bindNumber("oil","oil",{min:0,max:30,parameter:true});bindNumber("yeast","yeast",{min:0,max:10,parameter:true});bindNumber("starterPct","starterPct",{min:0,max:1});
+  bindNumber("hydration","hydration",{min:0,max:100,parameter:true});bindNumber("salt","salt",{min:0,max:20,parameter:true});bindNumber("oil","oil",{min:0,max:30,parameter:true});bindNumber("yeast","yeast",{min:0,max:10,parameter:true});bindNumber("starterPct","starterPct",{min:0,max:1});bindNumber("lievitoPct","lievitoPct",{min:0,max:10});
   bindNumber("temp","temp",{min:-5,max:45});bindNumber("hours","hours",{min:0,max:240});bindNumber("roomHours","roomHours",{min:0,max:240});bindNumber("roomTemp","roomTemp",{min:-5,max:45});bindNumber("fridgeHours","fridgeHours",{min:0,max:500});bindNumber("fridgeTemp","fridgeTemp",{min:-5,max:15});bindNumber("ballHours","ballHours",{min:0,max:48});bindNumber("ballTemp","ballTemp",{min:-5,max:45});bindNumber("starterMatureHours","starterMatureHours",{min:1,max:36});bindNumber("autolyseHours","autolyseHours",{min:0,max:180});bindNumber("mixMinutes","mixMinutes",{min:5,max:180});bindNumber("restMinutes","restMinutes",{min:0,max:180});bindNumber("foldCount","foldCount",{min:0,max:8});bindNumber("foldInterval","foldInterval",{min:5,max:90});
   ["hydration","salt","oil","yeast"].forEach(key=>$(key).addEventListener("input",()=>{if(state.calcMode==="auto")state.calcMode="hybrid";if(state.calcMode==="hybrid")state.autoOverrides[key]=true;}));
   $("hydrationRange").addEventListener("input",e=>{setParameter("hydration",num(e.target.value));});
