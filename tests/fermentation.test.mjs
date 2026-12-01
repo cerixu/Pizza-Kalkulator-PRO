@@ -7,8 +7,8 @@ const point=(hours,progress,extra={})=>({
   progress,phase:"fridge",temp:4,structure:"elastic",...extra
 });
 
-test("does not forecast from fewer than four observations",()=>{
-  const result=analyzeFermentation([point(0,0),point(4,25),point(8,50)]);
+test("does not forecast from fewer than five observations",()=>{
+  const result=analyzeFermentation([point(0,0),point(4,15),point(8,35),point(12,55)]);
   assert.equal(result.fit,null);
   assert.match(result.reason,/4 obserwacji/);
 });
