@@ -284,20 +284,23 @@ function renderFermentationCalibration(bulkStart,bake,date){
  const targetLabel=result.targetEstimate.status==="forecast"&&result.targetAt
    ?"Prognoza celu · "+fmtDate(result.targetAt)
    :result.targetEstimate.status==="reached"&&result.targetAt
-     ?"Cel osiągnięty · "+fmtDate(result.targetAt)
-     :result.targetEstimate.status==="plateau"?"Próg poza przewidywanym plateau"
+     ?"Cel zaobserwowany · "+fmtDate(result.targetAt)
+     :result.targetEstimate.status==="estimated"&&result.targetAt
+       ?"Szacowany moment · "+fmtDate(result.targetAt)
+       :result.targetEstimate.status==="plateau"?"Plateau / próg poza plateau"
        :result.targetEstimate.status==="too_far"?"Poza horyzontem prognozy (72 h)"
          :result.targetEstimate.status==="unstable"?"Brak stabilnego dopasowania":"Zbieram pomiary";
- const plateauLabel=result.plateauAt?"Wypłaszczenie wzrostu · "+fmtDate(result.plateauAt):"Nieoszacowane";
+ const plateauLabel=result.observedPlateau?"Plateau zaobserwowane · "+fmtDate(result.observedPlateau):result.plateauAt?"Modelowane wypłaszczenie · "+fmtDate(result.plateauAt):"Nieoszacowane";
  const peakLabel=result.observedPeak
    ?"Oznaki opadania · "+fmtDate(result.observedPeak.to)
    :"Niepotwierdzony obserwacją";
  const fitLabel=result.fit?"R² "+fmt(result.fit.r2*100,0)+"%":"—";
  const tempLabel=result.tempRange?fmt(result.tempRange.min,1)+"–"+fmt(result.tempRange.max,1)+"°C":"brak danych";
- const minTime=Math.min(bulkStart.getTime(),result.observations[0]?.at??bulkStart.getTime());
- const maxTime=Math.max(bake.getTime(),result.observations.at(-1)?.at??bake.getTime(),result.targetAt??bake.getTime(),result.plateauAt??bake.getTime());
+ const graphPoints=result.allObservations.filter(p=>Number.isFinite(p.progress));
+ const minTime=Math.min(bulkStart.getTime(),graphPoints[0]?.at??bulkStart.getTime());
+ const maxTime=Math.max(bake.getTime(),graphPoints.at(-1)?.at??bake.getTime(),result.targetAt??bake.getTime(),result.plateauAt??bake.getTime());
  const span=Math.max(3600000,maxTime-minTime);
- const maxRise=Math.max(100,target,...result.observations.map(p=>p.progress),...(result.curve||[]).map(p=>p.progress));
+ const maxRise=Math.max(100,target,...graphPoints.map(p=>p.progress),...(result.curve||[]).map(p=>p.progress));
  const yMax=Math.min(300,Math.max(100,Math.ceil(maxRise/25)*25));
  const x=t=>52+(new Date(t).getTime()-minTime)/span*548;
  const y=p=>202-(Math.max(0,Math.min(yMax,p))/yMax)*166;
@@ -305,10 +308,12 @@ function renderFermentationCalibration(bulkStart,bake,date){
  for(let v=0;v<=yMax;v+=25)chart+='<line x1="52" y1="'+y(v)+'" x2="600" y2="'+y(v)+'" class="curve-grid"/><text x="42" y="'+(y(v)+3)+'" text-anchor="end">+'+v+'%</text>';
  chart+='<path d="M52 24V202H600" class="curve-axis"/><text x="52" y="226">START</text><text x="600" y="226" text-anchor="end">OŚ CZASU</text>';
  if(result.curve.length)chart+='<polyline points="'+result.curve.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="curve-fit"/>';
- if(result.observations.length){
-   chart+='<polyline points="'+result.observations.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="curve-line"/>';
-   result.observations.forEach(p=>chart+='<circle cx="'+x(p.at)+'" cy="'+y(p.progress)+'" r="5" class="curve-dot"/>');
- }
+ result.segments.forEach((segment,index)=>{
+   const plotted=segment.filter(p=>Number.isFinite(p.progress));
+   if(!plotted.length)return;
+   chart+='<polyline points="'+plotted.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="'+(index===result.segments.length-1?"curve-line":"curve-prior")+'"/>';
+   plotted.forEach(p=>chart+='<circle cx="'+x(p.at)+'" cy="'+y(p.progress)+'" r="5" class="curve-dot"/>');
+ });
  chart+='<line x1="52" y1="'+y(target)+'" x2="600" y2="'+y(target)+'" class="curve-target"/><text x="595" y="'+(y(target)-5)+'" text-anchor="end" class="curve-note">CEL +'+target+'%</text>';
  if(result.targetAt&&result.targetEstimate.status==="forecast"){const px=x(result.targetAt);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker target-marker"/>';}
  if(result.observedPeak){const px=x(result.observedPeak.to);chart+='<line x1="'+px+'" y1="25" x2="'+px+'" y2="202" class="curve-marker decline"/>';}
