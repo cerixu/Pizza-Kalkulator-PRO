@@ -304,36 +304,53 @@ function renderPlanner(){
  const add=(at,key,phase,title,desc,detail="")=>events.push({at,key,phase,title,desc,detail});
  const minus=(d,h)=>new Date(d.getTime()-h*3600000),mins=(d,m)=>new Date(d.getTime()-m*60000);
  const ballAt=state.fermentationMode==="split"?minus(bake,num(state.ballHours,3)):bake;
- let bulkStart,fridgeAt;
- if(state.fermentationMode==="split"){
-   bulkStart=minus(minus(ballAt,num(state.fridgeHours,24)),num(state.roomHours,3));
-   fridgeAt=minus(ballAt,num(state.fridgeHours,24));
- }else{bulkStart=minus(bake,num(state.hours,24));fridgeAt=null;}
- const folds=Math.max(0,Math.floor(num(state.foldCount,2)));
- const mixStart=mins(bulkStart,-(num(state.mixMinutes,20)+num(state.restMinutes,15)+folds*num(state.foldInterval,20)));
- const foldTimes=Array.from({length:folds},(_,i)=>new Date(mixStart.getTime()+(num(state.mixMinutes,20)+num(state.restMinutes,15)+(i+1)*num(state.foldInterval,20))*60000));
- const autolyseStart=mins(mixStart,-(lievito?0:num(state.autolyseHours,30)));
- const activeStarterAt=mixStart;
- const feedAt=sourdough?minus(activeStarterAt,num(state.starterMatureHours,6)):null;
- if(sourdough){
-   add(feedAt,"starter","01","Przygotuj zakwas","Odmierz zakwas macierzysty, mąkę i wodę. Wymieszaj i zostaw do aktywacji.", "Zakwas macierzysty: "+grams(r.starterSeed,2)+" · mąka: "+grams(r.starterFlour,2)+" · woda: "+grams(r.starterWater,2)+" · gotowy zakwas: "+grams(r.starterTotal,2)+". Użyj, gdy jest aktywny i napowietrzony.");
- }
- add(autolyseStart,"flour-water","02",lievito?"Wymieszaj Lievito Madre z mąką":num(state.autolyseHours,30)>0?"Połącz mąkę z wodą":"Kiedy odważyłeś składniki?",lievito?"Wymieszaj na sucho całą mąkę z odważonym Lievito Madre. Dopiero potem dolej wodę i rozpocznij wyrabianie — bez osobnego dokarmiania i bez autolizy z proszkiem.":"Wsyp mąkę do dzieży i dolej wodę na początek. Wymieszaj tylko do połączenia składników. Bez soli i zakwasu.","Mąka: "+grams(sourdough?r.doughFlour:r.flour)+(lievito?" · Lievito Madre: "+grams(r.lievitoGrams):"")+" · woda na start: "+grams((sourdough?r.doughWater:r.water)*(lievito?.92:.9))+". Pozostałą wodę zostaw na później.");
- if(!lievito){if(num(state.autolyseHours,30)>0)add(mixStart,"leaven","03",sourdough?"Dodaj aktywny zakwas":"Dodaj drożdże","Dodaj zaczyn do ciasta i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
- else add(mixStart,"03",sourdough?"Dodaj zakwas i zacznij mieszać":"Dodaj drożdże i zacznij mieszać","Połącz składniki i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));}
- add(mins(mixStart,-num(state.mixMinutes,20)*.45),"salt","04","Dodaj sól i wyrób ciasto","Dodaj sól po wstępnym połączeniu ciasta. Resztę wody dolewaj stopniowo, a oliwę dodaj pod koniec.", "Sól: "+grams(r.salt)+(r.oil>0?" · oliwa: "+grams(r.oil):""));
- add(mins(mixStart,-num(state.mixMinutes,20)*.7),"water","05","Dolej pozostałą wodę","Dolewaj ją małymi porcjami i poczekaj, aż ciasto ją wchłonie.","Pozostała woda: "+grams((sourdough?r.doughWater:r.water)*(lievito?.08:.1)));
- if(r.oil>0)add(mins(mixStart,-num(state.mixMinutes,20)*.85),"oil","06","Dodaj oliwę","Dodaj ją pod koniec mieszania i poczekaj, aż ciasto ją wchłonie.","Oliwa: "+grams(r.oil));
- add(mins(mixStart,-num(state.mixMinutes,20)),"mix-done","07","Zakończ wyrabianie","Ciasto powinno być jednolite i elastyczne. Nie przegrzewaj go.","Planowany czas: "+fmt(state.mixMinutes,0)+" min.");
- if(folds)foldTimes.forEach((at,i)=>add(at,"fold-"+(i+1),"08","Złóż ciasto — etap "+(i+1),"Delikatnie złóż ciasto, napnij strukturę i ponownie przykryj.", "Nie wyciskaj gazu i nie rozrywaj siatki glutenowej."));
- add(bulkStart,"bulk","09","Rozpocznij fermentację","Przykryj szczelnie całą dzieżę. Zostaw w temperaturze ustawionej w kalkulatorze.",state.fermentationMode==="split"?fmt(state.roomHours,1)+" h · "+fmt(state.roomTemp,1)+"°C":"Fermentacja jednofazowa · "+fmt(state.hours,1)+" h · "+fmt(state.temp,1)+"°C");
- if(state.fermentationMode==="split"){
-   add(fridgeAt,"fridge","10","Wstaw dzieżę do lodówki","Nie dziel i nie kulkuj przed chłodzeniem. Szczelnie przykryj pojemnik.",fmt(state.fridgeHours,1)+" h · "+fmt(state.fridgeTemp,1)+"°C");
-   add(ballAt,"divide","11","Podziel ciasto i uformuj kulki","Podziel na masy z receptury. Uformuj kulki z napiętą, nieporwaną powierzchnią.","Liczba porcji: "+fmt(r.ballCount,0)+" · masa docelowa: "+grams(state.ballWeight));
-   add(ballAt,"balls-rest","12","Rozpocznij końcowy rozrost kulek","Zostaw kulki przykryte, aż będą napowietrzone i rozluźnione.",fmt(state.ballHours,1)+" h · "+fmt(state.ballTemp,1)+"°C");
- }
- add(bake,"bake","13","Wypiek pizzy","Nagrzej piec i powierzchnię wypiekową odpowiednio wcześniej. Formuj i wypiekaj.", "Planowana godzina: "+date(bake));
- events.forEach(e=>{const planned=state.plannerTimes?.[e.key];if(e.key!=="bake"&&planned){const parsed=new Date(planned);if(!Number.isNaN(parsed.getTime()))e.at=parsed;}});
+  let bulkStart,fridgeAt,mixStart,foldTimes=[],benchRestAt=null,divideAt=null;
+  const folds=lievito?0:Math.max(0,Math.floor(num(state.foldCount,2)));
+  const mixDuration=num(state.mixMinutes,20);
+  if(lievito){
+    // Wyrabianie → 30 min w dzieży → 30–60 min na blacie → kulkowanie → 48 h chłodzenia.
+    fridgeAt=minus(bake,48); divideAt=fridgeAt; benchRestAt=minus(divideAt,0.75);
+    bulkStart=minus(benchRestAt,0.5); mixStart=mins(bulkStart,-mixDuration);
+  }else if(state.fermentationMode==="split"){
+    bulkStart=minus(minus(ballAt,num(state.fridgeHours,24)),num(state.roomHours,3));
+    fridgeAt=minus(ballAt,num(state.fridgeHours,24));
+    mixStart=mins(bulkStart,-(mixDuration+num(state.restMinutes,15)+folds*num(state.foldInterval,20)));
+    foldTimes=Array.from({length:folds},(_,i)=>new Date(mixStart.getTime()+(mixDuration+num(state.restMinutes,15)+(i+1)*num(state.foldInterval,20))*60000));
+  }else{
+    bulkStart=minus(bake,num(state.hours,24));fridgeAt=null;
+    mixStart=mins(bulkStart,-(mixDuration+num(state.restMinutes,15)+folds*num(state.foldInterval,20)));
+    foldTimes=Array.from({length:folds},(_,i)=>new Date(mixStart.getTime()+(mixDuration+num(state.restMinutes,15)+(i+1)*num(state.foldInterval,20))*60000));
+  }
+  const autolyseStart=mins(mixStart,-(lievito?0:num(state.autolyseHours,30)));
+  const activeStarterAt=mixStart;
+  const feedAt=sourdough?minus(activeStarterAt,num(state.starterMatureHours,6)):null;
+  if(sourdough){
+    add(feedAt,"starter","01","Przygotuj zakwas","Odmierz zakwas macierzysty, mąkę i wodę. Wymieszaj i zostaw do aktywacji.", "Zakwas macierzysty: "+grams(r.starterSeed,2)+" · mąka: "+grams(r.starterFlour,2)+" · woda: "+grams(r.starterWater,2)+" · gotowy zakwas: "+grams(r.starterTotal,2)+". Użyj, gdy jest aktywny i napowietrzony.");
+  }
+  add(autolyseStart,"flour-water","02",lievito?"Połącz Molino Grassi z mąką":num(state.autolyseHours,30)>0?"Połącz mąkę z wodą":"Przygotuj składniki",lievito?"Wymieszaj na sucho całą mąkę z odważonym Molino Grassi Lievito Madre. Następnie dodaj wodę i rozpocznij wyrabianie. Nie przygotowuj osobnego zaczynu.":"Wsyp mąkę do dzieży i dolej wodę na początek. Wymieszaj tylko do połączenia składników. Bez soli i zakwasu.","Mąka: "+grams(sourdough?r.doughFlour:r.flour)+(lievito?" · Molino Grassi: "+grams(r.lievitoGrams):"")+" · woda na start: "+grams((sourdough?r.doughWater:r.water)*(lievito?.92:.9))+". Pozostałą wodę zostaw na później.");
+  if(!lievito){if(num(state.autolyseHours,30)>0)add(mixStart,"leaven","03",sourdough?"Dodaj aktywny zakwas":"Dodaj drożdże","Dodaj zaczyn do ciasta i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));
+  else add(mixStart,"03",sourdough?"Dodaj zakwas i zacznij mieszać":"Dodaj drożdże i zacznij mieszać","Połącz składniki i rozpocznij wyrabianie.",sourdough?"Aktywny zakwas: "+grams(r.starterTotal,2):"Drożdże: "+grams(r.yeast));}
+  add(mins(mixStart,-mixDuration*.45),"salt","04","Dodaj sól i wyrób ciasto","Dodaj sól po wstępnym połączeniu ciasta. Resztę wody dolewaj stopniowo, a oliwę dodaj pod koniec.","Sól: "+grams(r.salt)+(r.oil>0?" · oliwa: "+grams(r.oil):""));
+  add(mins(mixStart,-mixDuration*.7),"water","05","Dolej pozostałą wodę","Dolewaj ją małymi porcjami i poczekaj, aż ciasto ją wchłonie.","Pozostała woda: "+grams((sourdough?r.doughWater:r.water)*(lievito?.08:.1)));
+  if(r.oil>0)add(mins(mixStart,-mixDuration*.85),"oil","06","Dodaj oliwę","Dodaj ją pod koniec mieszania i poczekaj, aż ciasto ją wchłonie.","Oliwa: "+grams(r.oil));
+  const mixDone=mins(mixStart,-mixDuration);
+  add(mixDone,"mix-done","07","Zakończ wyrabianie","Ciasto powinno być jednolite i elastyczne. Nie przegrzewaj go.","Planowany czas: "+fmt(mixDuration,0)+" min.");
+  if(lievito){
+    add(mixDone,"bowl-rest","08","Odpoczynek ciasta w dzieży","Przykryj dzieżę i zostaw ciasto na 30 minut po zakończeniu wyrabiania.","30 min · temperatura pokojowa");
+    add(benchRestAt,"bench-rest","09","Odpoczynek ciasta na blacie","Wyłóż całe ciasto na blat. Pozostaw je na 30–60 minut, bez dzielenia i kulkowania.","W planie przyjęto 45 min · zakres roboczy 30–60 min");
+    add(divideAt,"divide","10","Podziel ciasto i uformuj kulki","Podziel na porcje według receptury i uformuj kulki. Przygotuj pojemniki do chłodzenia.","Liczba porcji: "+fmt(r.ballCount,0)+" · masa docelowa: "+grams(state.ballWeight));
+    add(fridgeAt,"fridge","11","Wstaw kulki do lodówki","Ułóż kulki w pojemnikach, przykryj i od razu wstaw do lodówki. Fermentacja chłodnicza trwa 48 godzin.","48 h · lodówka");
+  }else{
+    if(folds)foldTimes.forEach((at,i)=>add(at,"fold-"+(i+1),"08","Złóż ciasto — etap "+(i+1),"Delikatnie złóż ciasto, napnij strukturę i ponownie przykryj.","Nie wyciskaj gazu i nie rozrywaj siatki glutenowej."));
+    add(bulkStart,"bulk","09","Rozpocznij fermentację","Przykryj szczelnie całą dzieżę. Zostaw w temperaturze ustawionej w kalkulatorze.",state.fermentationMode==="split"?fmt(state.roomHours,1)+" h · "+fmt(state.roomTemp,1)+"°C":"Fermentacja jednofazowa · "+fmt(state.hours,1)+" h · "+fmt(state.temp,1)+"°C");
+    if(state.fermentationMode==="split"){
+      add(fridgeAt,"fridge","10","Wstaw dzieżę do lodówki","Nie dziel i nie kulkuj przed chłodzeniem. Szczelnie przykryj pojemnik.",fmt(state.fridgeHours,1)+" h · "+fmt(state.fridgeTemp,1)+"°C");
+      add(ballAt,"divide","11","Podziel ciasto i uformuj kulki","Podziel na masy z receptury. Uformuj kulki z napiętą, nieporwaną powierzchnią.","Liczba porcji: "+fmt(r.ballCount,0)+" · masa docelowa: "+grams(state.ballWeight));
+      add(ballAt,"balls-rest","12","Rozpocznij końcowy rozrost kulek","Zostaw kulki przykryte, aż będą napowietrzone i rozluźnione.",fmt(state.ballHours,1)+" h · "+fmt(state.ballTemp,1)+"°C");
+    }
+  }
+  add(bake,"bake",lievito?"12":"13","Wypiek pizzy","Nagrzej piec i powierzchnię wypiekową odpowiednio wcześniej. Formuj i wypiekaj.","Planowana godzina: "+date(bake));
+  events.forEach(e=>{const planned=state.plannerTimes?.[e.key];if(e.key!=="bake"&&planned){const parsed=new Date(planned);if(!Number.isNaN(parsed.getTime()))e.at=parsed;}});
  events.sort((a,b)=>a.at-b.at);
  const first=events[0].at;
  $("fermentStart").value=first.getFullYear()+"-"+String(first.getMonth()+1).padStart(2,"0")+"-"+String(first.getDate()).padStart(2,"0")+"T"+String(first.getHours()).padStart(2,"0")+":"+String(first.getMinutes()).padStart(2,"0");
@@ -365,7 +382,7 @@ function renderPlanner(){
  const feed=sourdough?'<div class="planner-dose"><strong>Zakwas do przygotowania</strong><span>Macierzysty: '+grams(r.starterSeed,2)+' · Mąka: '+grams(r.starterFlour,2)+' · Woda: '+grams(r.starterWater,2)+' · Gotowy: '+grams(r.starterTotal,2)+'</span></div>':lievito?'<div class="planner-dose"><strong>Suchy preparat do dzieży</strong><span>Molino Grassi Lievito Madre: '+grams(r.lievitoGrams)+' · '+fmt(state.lievitoPct,2)+'% mąki · wymieszać na sucho z mąką</span></div>':"";
  const doughWater=sourdough?r.doughWater:r.water;
  $("plannerSummary").innerHTML='<div class="planner-summary-grid"><div><small>Start pracy</small><strong>'+date(first)+'</strong></div><div><small>Wypiek</small><strong>'+date(bake)+'</strong></div><div><small>Łączny czas procesu</small><strong>'+fmt((bake-first)/3600000,1)+' h</strong></div></div>'+feed+'<div id="fermentationCalibration"></div><p class="planner-note">Ilości wody w dolewce są częścią całkowitej wody z receptury. '+(lievito?'Suchy Lievito Madre miesza się z mąką — bez osobnej autolizy i bez przygotowania zaczynu. ':sourdough?'Woda z aktywnego zakwasu jest rozliczona osobno. ':'')+'Czasy są planem roboczym — o gotowości decyduje stan ciasta.</p>';
- renderFermentationCalibration(bulkStart,bake,date);
+ if(lievito){const calibration=$("fermentationCalibration");if(calibration)calibration.replaceChildren();}else renderFermentationCalibration(bulkStart,bake,date);
 }
 let appRegistration=null;
 let reloadAfterUpdate=false;
