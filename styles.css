@@ -362,3 +362,14 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .planner-schedule input{width:100%;min-height:46px;padding:10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
 .planner-log-controls>[data-plan-action]{width:100%;min-height:44px;background:var(--green-soft);border-color:rgba(57,122,80,.4);color:var(--ink)}
 .planner-log-controls>[data-log-action]{min-height:42px}
+
+
+/* Visual fermentation model */
+.curve-fit{fill:none;stroke:#d69b45;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:6 4}
+.curve-target{stroke:var(--tomato);stroke-width:1.5;stroke-dasharray:3 5}
+.curve-marker.target-marker{stroke:#d69b45;stroke-width:1.5;stroke-dasharray:4 4}
+.curve-legend .fit-key{background:#d69b45;border-radius:2px;width:13px;height:3px}
+.curve-legend .target-key{background:var(--tomato);border-radius:2px;width:13px;height:3px}
+.curve-note{fill:var(--tomato-dark)!important;font-size:9px!important;font-weight:800!important}
+.ferment-measure-form .field select{width:100%;min-height:44px;padding:9px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface-alt);color:var(--ink);font:inherit;font-size:13px}
+.ferment-measure-form .button-secondary{grid-column:1/-1;min-height:43px;background:var(--surface-alt);border-color:var(--line-strong);color:var(--ink)}
