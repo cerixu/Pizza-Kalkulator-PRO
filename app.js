@@ -309,16 +309,21 @@ function renderFermentationCalibration(bulkStart,bake,date){
    ?'<div class="ferment-how"><strong>Co robić przy Molino Grassi — krok po kroku</strong><ol><li><b>Po mieszaniu:</b> odłóż małą próbkę z tej samej partii. Zaznacz poziom startowy. Etap: pokój / blat, wzrost 0%.</li><li><b>Po 30 min w dzieży:</b> oceń próbkę i zapisz wzrost.</li><li><b>Po 30–60 min na blacie:</b> zapisz kolejny wzrost, zanim podzielisz i zaokrąglisz ciasto.</li><li><b>Przy włożeniu kulek do lodówki:</b> zmień etap na „Lodówka” i rozpocznij serię od 0% dla tego etapu.</li><li><b>W lodówce:</b> sprawdź próbkę przy wkładaniu oraz po 12, 24, 36 i 48 godzinach. Wybierz wzrost z listy — bez miarki i bez temperatury, jeśli jej nie znasz.</li><li><b>Przed wypiekiem:</b> oceń strukturę. Plateau oznacza, że wzrost wyhamował; „Opada” oznacza, że szczyt najpewniej minął.</li></ol><p>Prognozę dla 48 godzin w lodówce budujemy z serii lodówkowej, a nie mieszamy jej z pomiarami z blatu.</p></div>'
    :'<div class="ferment-how"><strong>Jak prowadzić pomiary</strong><ol><li>Zaznacz poziom startowy tej samej próbki.</li><li>Przy każdej kontroli wybierz wzrost z listy.</li><li>Po zmianie warunków wybierz nowy etap.</li><li>Po minimum 5 obserwacjach w jednym etapie pojawi się prognoza.</li></ol></div>';
  const graphPoints=result.allObservations.filter(p=>Number.isFinite(p.progress));
- const minTime=Math.min(bulkStart.getTime(),graphPoints[0]?.at??bulkStart.getTime());
- const maxTime=Math.max(bake.getTime(),graphPoints.at(-1)?.at??bake.getTime(),result.targetAt??bake.getTime(),result.plateauAt??bake.getTime());
- const span=Math.max(3600000,maxTime-minTime);
+ // Focus the plot on this series; the planner window can flatten it across days.
+ const minTime=graphPoints.length?graphPoints[0].at:(new Date()).getTime();
+ const projectedTimes=[...graphPoints.map(p=>p.at),...(result.curve||[]).map(p=>p.at),result.targetAt,result.plateauAt].filter(Number.isFinite);
+ const naturalMax=projectedTimes.length?Math.max(...projectedTimes):minTime+6*3600000;
+ const maxTime=Math.max(minTime+6*3600000,naturalMax);
+ const span=maxTime-minTime;
  const maxRise=Math.max(100,target,...graphPoints.map(p=>p.progress),...(result.curve||[]).map(p=>p.progress));
  const yMax=Math.min(300,Math.max(100,Math.ceil(maxRise/25)*25));
- const x=t=>52+(new Date(t).getTime()-minTime)/span*548;
- const y=p=>202-(Math.max(0,Math.min(yMax,p))/yMax)*166;
- let chart='<svg class="curve-chart" viewBox="0 0 640 250" role="img" aria-label="Rzeczywiste obserwacje wzrostu i dopasowana krzywa Gompertza">';
- for(let v=0;v<=yMax;v+=25)chart+='<line x1="52" y1="'+y(v)+'" x2="600" y2="'+y(v)+'" class="curve-grid"/><text x="42" y="'+(y(v)+3)+'" text-anchor="end">+'+v+'%</text>';
- chart+='<path d="M52 24V202H600" class="curve-axis"/><text x="52" y="226">START</text><text x="600" y="226" text-anchor="end">OŚ CZASU</text>';
+ const x=t=>58+(new Date(t).getTime()-minTime)/span*542;
+ const y=p=>198-(Math.max(0,Math.min(yMax,p))/yMax)*158;
+ const tickLabel=t=>new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(t));
+ let chart='<svg class="curve-chart" viewBox="0 0 640 250" role="img" aria-label="Wykres wzrostu próbki w czasie; oś pionowa pokazuje procent wzrostu, pozioma datę i godzinę">';
+ for(let v=0;v<=yMax;v+=25)chart+='<line x1="58" y1="'+y(v)+'" x2="600" y2="'+y(v)+'" class="curve-grid"/><text x="50" y="'+(y(v)+3)+'" text-anchor="end">+'+v+'%</text>';
+ for(let i=0;i<4;i++){const t=minTime+span*i/3;const px=x(t);chart+='<line x1="'+px+'" y1="40" x2="'+px+'" y2="198" class="curve-grid curve-grid-time"/><text x="'+px+'" y="220" text-anchor="'+(i===0?"start":i===3?"end":"middle")+'">'+escapeHTML(tickLabel(t))+'</text>';}
+ chart+='<path d="M58 40V198H600" class="curve-axis"/><text x="58" y="237">CZAS POMIARU</text>';
  if(result.curve.length)chart+='<polyline points="'+result.curve.map(p=>x(p.at)+","+y(p.progress)).join(" ")+'" class="curve-fit"/>';
  result.segments.forEach((segment,index)=>{
    const plotted=segment.filter(p=>Number.isFinite(p.progress));
