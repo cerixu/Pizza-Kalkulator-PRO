@@ -93,8 +93,8 @@ export function analyzeFermentation(rawMeasurements=[],targetPct=100){
   const target=clamp(Number(targetPct)||100,5,200);
   let targetEstimate={status:"collecting"};
   let confidence="Za mało danych";
-  let reason="Zbieraj obserwacje tej samej próbki. Model potrzebuje co najmniej 4 pomiarów, rozłożonych w czasie i pokazujących zmianę wzrostu.";
-  if(observations.length>=4&&uniqueLevels>=3&&span>=2){
+  let reason="Zbieraj obserwacje tej samej próbki. Model potrzebuje co najmniej 5 pomiarów, rozłożonych w czasie i pokazujących zmianę wzrostu.";
+  if(observations.length>=5&&uniqueLevels>=3&&span>=2){
     fit=fitGompertz(relative);
     if(fit&&fit.r2>=.55){
       const targetTime=timeAtProgress(fit,target);
@@ -129,7 +129,7 @@ export function analyzeFermentation(rawMeasurements=[],targetPct=100){
     }
   }else if(observations.length>=2){
     confidence="Dane wstępne · bez prognozy";
-    reason="Są już pomiary, ale do dopasowania krzywej potrzeba co najmniej 4 obserwacji z zauważalną zmianą wzrostu i odstępem czasu. Na razie pokazuję wyłącznie dane rzeczywiste.";
+    reason="Są już pomiary, ale do dopasowania krzywej potrzeba co najmniej 5 obserwacji z zauważalną zmianą wzrostu i odstępem czasu. Na razie pokazuję wyłącznie dane rzeczywiste.";
   }
   if(observedPeak){
     reason+=" Zapisano oznakę opadania/spadku — to obserwacja po szczycie, nie prognoza chwili jego wystąpienia.";
