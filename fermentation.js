@@ -75,6 +75,7 @@ export function analyzeFermentation(rawMeasurements=[],targetPct=100){
   const observations=segment.filter(p=>Number.isFinite(p.progress));
   const allNumeric=points.filter(p=>Number.isFinite(p.progress));
   const explicitDecline=segment.find(p=>p.progress==="decline"||p.structure==="falling");
+  const explicitPlateau=segment.find(p=>p.progress==="plateau");
   let observedPeak=null;
   if(explicitDecline){
     const before=segment.filter(p=>Number.isFinite(p.progress)&&p.at<explicitDecline.at).at(-1);
@@ -99,11 +100,16 @@ export function analyzeFermentation(rawMeasurements=[],targetPct=100){
     if(fit&&fit.r2>=.55){
       const targetTime=timeAtProgress(fit,target);
       const plateauTime=timeAtProgress(fit,fit.A*.9);
-      if(Number.isFinite(targetTime)){
+      const historicalReached=allNumeric.filter(p=>p.progress>=target).sort((a,b)=>a.at-b.at)[0];
+      if(historicalReached){
+        targetAt=historicalReached.at;
+        targetEstimate={status:"reached"};
+      }else if(explicitPlateau){
+        targetEstimate={status:"plateau"};
+      }else if(Number.isFinite(targetTime)){
         if(targetTime<=span){
-          const firstReached=relative.find(p=>p.progress>=target);
-          targetAt=firstReached?.at??observations[observations.length-1].at;
-          targetEstimate={status:"reached"};
+          targetAt=observations[0].at+targetTime*3600000;
+          targetEstimate={status:"estimated"};
         }else if(targetTime-span>72){
           targetEstimate={status:"too_far"};
         }else{
@@ -111,7 +117,8 @@ export function analyzeFermentation(rawMeasurements=[],targetPct=100){
           targetEstimate={status:"forecast"};
         }
       }else targetEstimate={status:"plateau"};
-      if(Number.isFinite(plateauTime)&&plateauTime>span&&plateauTime-span<=72)plateauAt=observations[0].at+plateauTime*3600000;
+      if(explicitPlateau)plateauAt=explicitPlateau.at;
+      else if(Number.isFinite(plateauTime)&&plateauTime>span&&plateauTime-span<=72)plateauAt=observations[0].at+plateauTime*3600000;
       const endT=Math.max(span,Math.min(span+36,targetTime||span+12));
       const startT=Math.max(0,relative[0].t);
       curve=Array.from({length:36},(_,i)=>{
@@ -131,13 +138,17 @@ export function analyzeFermentation(rawMeasurements=[],targetPct=100){
     confidence="Dane wstępne · bez prognozy";
     reason="Są już pomiary, ale do dopasowania krzywej potrzeba co najmniej 5 obserwacji z zauważalną zmianą wzrostu i odstępem czasu. Na razie pokazuję wyłącznie dane rzeczywiste.";
   }
+  if(explicitPlateau&&targetEstimate.status!=="reached"){
+    targetEstimate={status:"plateau"};
+    reason+=" Zapisano plateau — model nie ekstrapoluje wzrostu dalej poza ten punkt.";
+  }
   if(observedPeak){
     reason+=" Zapisano oznakę opadania/spadku — to obserwacja po szczycie, nie prognoza chwili jego wystąpienia.";
   }
   const temps=segment.filter(p=>Number.isFinite(p.temp)).map(p=>p.temp);
   return {
     allObservations:points,observations,segment,segments,fit,curve,targetAt,plateauAt,targetEstimate,
-    observedPeak,tempRange:temps.length?{min:Math.min(...temps),max:Math.max(...temps)}:null,
+    observedPeak,observedPlateau:explicitPlateau?.at??null,tempRange:temps.length?{min:Math.min(...temps),max:Math.max(...temps)}:null,
     confidence,reason,target,span
   };
 }
