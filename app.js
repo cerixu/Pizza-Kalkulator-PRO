@@ -24,10 +24,10 @@ async function dbGet(store,key){const db=await openDB();return new Promise((reso
 async function dbPut(store,value){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(store,"readwrite");tx.objectStore(store).put(value);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);});}
 async function dbAll(store){const db=await openDB();return new Promise((resolve,reject)=>{const req=db.transaction(store,"readonly").objectStore(store).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);});}
 async function dbDelete(store,key){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(store,"readwrite");tx.objectStore(store).delete(key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);});}
-async function persist(){try{await dbPut("settings",{key:"state",value:state});}catch(error){console.warn("Nie zapisano ustawień:",error);}}
+async function persist(){try{await dbPut("settings",{key:"state",value:state});if(state.style==="prego"){await dbPut("settings",{key:"pregoStyleProfile",value:structuredClone(state)});}}catch(error){console.warn("Nie zapisano ustawień:",error);}}
 let persistTimer;
 function schedulePersist(){clearTimeout(persistTimer);persistTimer=setTimeout(persist,180);}
-async function restore(){try{const saved=await dbGet("settings","state");if(saved?.value)Object.assign(state,saved.value);}catch(error){console.warn("Tryb bez trwałej bazy:",error);showToast("Pamięć lokalna niedostępna — sesja tymczasowa");}}
+async function restore(){try{const saved=await dbGet("settings","state");if(saved?.value)Object.assign(state,saved.value);const prego=await dbGet("settings","pregoStyleProfile");if(prego?.value&&state.style==="prego")Object.assign(state,structuredClone(prego.value));}catch(error){console.warn("Tryb bez trwałej bazy:",error);showToast("Pamięć lokalna niedostępna — sesja tymczasowa");}}
 
 function equivalentHours(){
   const thermal=t=>Math.pow(2,(num(t,20)-20)/10);
@@ -389,7 +389,7 @@ async function refreshApplication(){
 function bindEvents(){
   document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.tab)));
   document.querySelectorAll("[data-blend]").forEach(btn=>btn.addEventListener("click",()=>{state.blendMode=btn.dataset.blend;if(state.blendMode==="manual")state.blend=normalizedBlend().map(({type,pct})=>({type,parts:pct}));persistAndRender();}));
-  $("style").addEventListener("change",e=>{state.style=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();});
+  $("style").addEventListener("change",async e=>{const selected=e.target.value;if(selected==="prego"){try{const saved=await dbGet("settings","pregoStyleProfile");if(saved?.value)Object.assign(state,structuredClone(saved.value));else{state.style="prego";state.blendMode="manual";state.blend=[{type:"pizzeria-blue",parts:100}];state.hydration=63;state.salt=2.8;state.oil=0;state.autoOverrides={};}}catch(_){state.style="prego";}state.style="prego";}else state.style=selected;state.autoOverrides=state.autoOverrides||{};syncAuto();persistAndRender();});
   $("calcModeInput").addEventListener("change",e=>{state.mode=e.target.value;persistAndRender();});
   $("mode").addEventListener("change",e=>{state.calcMode=e.target.value;state.autoOverrides={};syncAuto();persistAndRender();});
   $("leaven").addEventListener("change",e=>{const value=e.target.value;state.leaven=value==="starter"?"starter":"yeast";if(value!=="starter")state.yeastType=value;syncAuto();persistAndRender();});
@@ -427,7 +427,7 @@ function bindEvents(){
   window.addEventListener("online",()=>{$("connection").innerHTML="<i></i> Online";});window.addEventListener("offline",()=>{$("connection").innerHTML="<i></i> Offline ready";});
 }
 function initialize(){
-  $("style").innerHTML=Object.entries(STYLES).map(([key,s])=>'<option value="'+key+'">'+escapeHTML(s.label)+'</option>').join("");
+  $("style").innerHTML=Object.entries(STYLES).map(([key,s])=>'<option value="'+key+'">'+escapeHTML(s.label)+'</option>').join("")+'<option value="prego">Prego · własny styl</option>';
   bindEvents();
   const defaultBake=new Date(Date.now()+48*3600000);
   $("bakeAt").value=defaultBake.getFullYear()+"-"+String(defaultBake.getMonth()+1).padStart(2,"0")+"-"+String(defaultBake.getDate()).padStart(2,"0")+"T"+String(defaultBake.getHours()).padStart(2,"0")+":"+String(defaultBake.getMinutes()).padStart(2,"0");
