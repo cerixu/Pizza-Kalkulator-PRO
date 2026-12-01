@@ -50,5 +50,6 @@ export const STYLES = Object.freeze({
   neapolitan:{label:"Neapolitańska",hydration:63,hydrationMin:60,hydrationMax:67,salt:2.8,oil:0,note:"Miękkie ciasto, lekkie ranty, krótki wypiek w bardzo wysokiej temperaturze."},
   classic:{label:"Klasyczna",hydration:64,hydrationMin:58,hydrationMax:68,salt:2.7,oil:1,note:"Bardziej zwarte i łatwe w obróbce ciasto."},
   romana:{label:"Rzymska · tonda",hydration:67,hydrationMin:62,hydrationMax:72,salt:2.8,oil:2,note:"Cienki, kruchy spód; umiarkowana hydracja i niewielki dodatek oliwy."},
-  teglia:{label:"Na blasze · teglia",hydration:78,hydrationMin:70,hydrationMax:85,salt:2.5,oil:3,note:"Wysoka hydracja, mocna mąka, dłuższe dojrzewanie."}
+  teglia:{label:"Na blasze · teglia",hydration:78,hydrationMin:70,hydrationMax:85,salt:2.5,oil:3,note:"Wysoka hydracja, mocna mąka, dłuższe dojrzewanie."},
+  prego:{label:"Prego · własny styl",hydration:63,hydrationMin:60,hydrationMax:67,salt:2.8,oil:0,note:"Indywidualny profil Prego. Zmienione parametry i mieszanka zapisują się automatycznie na tym urządzeniu."}
 });
