@@ -375,3 +375,16 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ferment-measure-form .button-secondary{grid-column:1/-1;min-height:43px;background:var(--surface-alt);border-color:var(--line-strong);color:var(--ink)}
 
 .curve-prior{fill:none;stroke:#9aa39b;stroke-width:2;stroke-dasharray:3 5}.dark .curve-prior{stroke:#77847a}
+
+
+/* Clear, actionable fermentation guidance */
+.ferment-next{display:grid;gap:6px;margin:12px 0;padding:13px;border:1px solid rgba(112,173,128,.5);border-radius:11px;background:var(--green-soft)}
+.ferment-next small{font-size:10px;font-weight:900;letter-spacing:.1em;color:var(--tomato-dark)}
+.ferment-next strong{font-size:13px;line-height:1.45;color:var(--ink)}
+.ferment-next span{font-size:11px;color:var(--muted);font-weight:750}
+.ferment-how{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:11px;background:var(--surface-alt)}
+.ferment-how>strong{display:block;font-size:14px;margin-bottom:8px}
+.ferment-how ol{margin:0;padding-left:21px;display:grid;gap:9px}
+.ferment-how li{padding-left:3px;font-size:12px;line-height:1.5;color:var(--ink)}
+.ferment-how li b{font-weight:850}
+.ferment-how p{margin:10px 0 0;font-size:11px;line-height:1.5;color:var(--muted)}
