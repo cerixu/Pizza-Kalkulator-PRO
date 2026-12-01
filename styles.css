@@ -373,3 +373,5 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .curve-note{fill:var(--tomato-dark)!important;font-size:9px!important;font-weight:800!important}
 .ferment-measure-form .field select{width:100%;min-height:44px;padding:9px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface-alt);color:var(--ink);font:inherit;font-size:13px}
 .ferment-measure-form .button-secondary{grid-column:1/-1;min-height:43px;background:var(--surface-alt);border-color:var(--line-strong);color:var(--ink)}
+
+.curve-prior{fill:none;stroke:#9aa39b;stroke-width:2;stroke-dasharray:3 5}.dark .curve-prior{stroke:#77847a}
